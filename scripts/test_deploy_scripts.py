@@ -16,6 +16,7 @@ import pty
 import re
 import select
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -259,6 +260,17 @@ def test_redeploy(base):
           and "pytest -n 4 --testmon" in tests and "ptw . --delay 2 --testmon -n 4" in tests
           and "mem_limit: 1g" in tests and "memswap_limit: 1g" in tests
           and "pytest-xdist==" in open(os.path.join(REPO, "app", "requirements.txt")).read(), f"{p.returncode} {runs}")
+
+    d, env = make_deploy_dir(base)
+    p, calls = compose_calls(d, env)
+    backups = os.path.join(d, "volumes", "backups")
+    compose = open(os.path.join(REPO, "docker-compose.yml")).read()
+    check("redeploy: backups are an Ofelia job on db, the folder is ready, the old db-backup container goes (T-015)",
+          p.returncode == 0 and "up -d --remove-orphans app" in calls
+          and os.path.isdir(backups) and stat.S_IMODE(os.stat(backups).st_mode) == 0o700
+          and "\n  db-backup:\n" not in compose
+          and "ofelia.job-exec.backup-${COMPOSE_PROJECT_NAME:-zenplate}.command=/bin/sh /db-backup.sh" in compose,
+          f"{p.returncode} {calls}")
 
 
 # ------------------------------------------------------------ merge-to-main.sh

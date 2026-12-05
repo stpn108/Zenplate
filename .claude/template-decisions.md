@@ -24,7 +24,7 @@ that supersedes it and involve the mentor.
 | **Reasoning** | ZenTallyBot D-031 and D-110. Forbidding `commit()` inside migrations removes the need for a non-committing connection proxy. |
 | **Rejected alternatives** | (A) Alembic — autogenerate drift, a second CLI and config surface; (B) inline `ALTER … IF NOT EXISTS` without tracking — no record, no rollback |
 
-### T-003: Database backups as a Compose service running `pg_dump` in a loop
+### T-003: Database backups as a Compose service running `pg_dump` in a loop (superseded by T-015)
 
 | | |
 |---|---|
@@ -131,3 +131,12 @@ that supersedes it and involve the mentor.
 | **In plain words** | The tests run on four processes at once. Once a project has many tests, the deploy waits much less for them. |
 | **Reasoning** | AI video factory D-250 (342 tests: 105 s → 31 s) and ZenTallyBot D-192 (1958 tests: 64 s → 22 s). testmon keeps its selection across the workers: a second run without a change runs no test and exits 0. The bare template (33 tests) takes 2.2 s on four workers against 0.6 s in one process, because starting the workers costs more than the tests; that turns around once a suite takes about 10 s. Measured here: four workers plus the controller peak at 337 MB; every worker holds its own interpreter, so the limit grows with the project. |
 | **Rejected alternatives** | (A) `-n auto`: the worker count would follow the server's cores, and the memory limit could not be set for it; (B) xdist only when a project needs it: every project built from the template would have to rediscover it |
+
+### T-015: Database backups run as an Ofelia job on the host, no `db-backup` container
+
+| | |
+|---|---|
+| **Decision** | Supersedes T-003. The `db-backup` service is removed. The `db` service carries Ofelia labels (`ofelia.enabled=true` and `ofelia.job-exec.backup-<COMPOSE_PROJECT_NAME>.{schedule,command,user}`); Ofelia, which runs on the host (on the owner's server: callisto-services), executes `scripts/db-backup.sh` inside the running `db` container as `HOST_UID:HOST_GID`. Dumps go to `./volumes/backups` (mounted into `db`), pruned after `BACKUP_RETENTION_DAYS` (default 7). `BACKUP_SCHEDULE` (Ofelia cron with seconds, default `0 0 */4 * * *`) replaces `BACKUP_INTERVAL`. The job name carries the Compose project name, because Ofelia job names are global on the host; every project needs a unique `COMPOSE_PROJECT_NAME`. The script writes to a temporary file first and checks the result with `gzip -t` and a minimum size, so a failing `pg_dump` cannot leave a truncated backup that looks valid; dumps are readable for the owner only. `redeploy.sh` creates `volumes/backups` with mode 700, refuses to deploy when the folder is not writable for the deploy user, and starts with `--remove-orphans`, which removes an old `db-backup` container. Taken over from voice-vault (its T-010 and D-007). Checked by `scripts/test_deploy_scripts.py`. |
+| **In plain words** | The server's shared scheduler (Ofelia) makes the database backups, instead of an extra container in every project. |
+| **Reasoning** | Owner decision. The host already runs Ofelia; one scheduler for all projects replaces one idle container per project, and every new project had to remove that container by hand. T-003 rejected Ofelia labels because the daemon lived outside the repo; it is now part of the host's standard setup. The price: without a running Ofelia no project gets a backup, and nothing in the project notices. |
+| **Rejected alternatives** | (A) keep the loop container: one more container per project, duplicate of the host scheduler; (B) host cron: invisible in the repo |

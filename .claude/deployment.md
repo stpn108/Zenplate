@@ -4,8 +4,7 @@
 
 ```
 docker-compose.yml
-├── db          Postgres 16, healthcheck pg_isready
-├── db-backup   pg_dump every BACKUP_INTERVAL into ./volumes/backups (scripts/db-backup.sh)
+├── db          Postgres 16, healthcheck pg_isready; Ofelia labels run scripts/db-backup.sh into ./volumes/backups (T-015)
 ├── app         Production app (own image, no volume mount), healthcheck via healthcheck.py
 └── app-tests   Test runner (same image, ./app mounted, pytest -n 4 --testmon in watch mode)
 ```
@@ -81,7 +80,7 @@ GitHub Actions:  comment on the merged PR: ✅ Deployed vX.Y / ❌ failed + log 
 | `merge-to-main.sh` | Terminal alternative to the Merge button (`developer` mode); never leaves a half merge (T-010) |
 | `scripts/test_deploy_scripts.py` | Tests for both scripts. Run on the host, not in a container: `python3 scripts/test_deploy_scripts.py` |
 | `version.sh` | Repo version vs. running container |
-| `scripts/db-backup.sh` | pg_dump + retention, run by the `db-backup` service |
+| `scripts/db-backup.sh` | pg_dump + retention, run by the Ofelia job defined by labels on `db` (T-015) |
 
 ## Network & security posture
 

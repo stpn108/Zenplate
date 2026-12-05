@@ -117,6 +117,16 @@ warn "--- Redeploy Script ---"
 export HOST_UID=$(id -u)
 export HOST_GID=$(id -g)
 
+# The backup job (Ofelia, T-015) runs as the current user: the target folder must exist and be writable
+# for it and closed to others. Docker would create a missing folder as root, and the job then fails silently.
+mkdir -p volumes/backups
+if [ ! -w volumes/backups ]; then
+    err "volumes/backups is not writable for $(id -un). The database backup would fail."
+    err "Fix: sudo chown $(id -u):$(id -g) volumes/backups"
+    exit 1
+fi
+chmod 700 volumes/backups 2>/dev/null || warn "Could not restrict volumes/backups to the owner (chmod 700)."
+
 # --- STEP 0: PRE-FLIGHT TESTS ---
 TIMESTAMP=$(date +%s)
 TEST_CONTAINER_NAME="test_run_${TIMESTAMP}"
@@ -205,9 +215,9 @@ else
     echo "No orphaned containers found. All clean."
 fi
 
-# 5. Start container with new image (db-backup is started alongside if missing)
+# 5. Start container with new image (--remove-orphans drops the retired db-backup service, T-015)
 log "5. Starting container with new image..."
-docker compose up -d app db-backup
+docker compose up -d --remove-orphans app
 
 # 6. Verify: the running container must be healthy AND run the commit just built.
 #    A container that came up from a stale image is a hard failure, not a warning.
