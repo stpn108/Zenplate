@@ -12,6 +12,11 @@ Referenced from `CLAUDE.md` — Claude Code must know and maintain this log.
   never renumber, never `D-XXX`. Check with `grep -o '^### D-[0-9]*' DECISIONS.md | sort | tail -1`.
 - **Status FINAL** → Do not change without explicit user request.
 - **Status TENTATIVE** → Can be revised if new insights emerge.
+- **Who may set FINAL**: only the owner or the mentor. A choice Claude makes
+  on its own is TENTATIVE until one of them confirms it; the confirmation
+  goes into **Decided by**, in their words. This includes restrictions such
+  as "no JavaScript" or "no library X" (T-017, checked by
+  `app/tests/test_decision_log.py`).
 - **Superseding**: never edit a FINAL decision's content. Add a new one and
   set the old one's status to `SUPERSEDED by D-NNN`.
 - **Before changing behaviour**: grep this file for the affected area. A
@@ -29,6 +34,7 @@ Referenced from `CLAUDE.md` — Claude Code must know and maintain this log.
 | | |
 |---|---|
 | **Date** | YYYY-MM-DD |
+| **Decided by** | `Owner, YYYY-MM-DD: "their words"` or `Mentor, …` or `Claude, not yet confirmed` (then TENTATIVE) |
 | **Decision** | What was decided, precisely enough to implement from. |
 | **In plain words** | One or two sentences the owner can read without technical background. |
 | **Reasoning** | Why. Include the bug, measurement or constraint that triggered it. |

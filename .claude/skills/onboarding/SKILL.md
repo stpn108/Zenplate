@@ -92,5 +92,6 @@ GitHub and that implementation of REQ-001 starts in the next session. In
 - Do not skip the mode question; every later rule depends on it.
 - Do not skip the "what it is NOT" question; it is the cheapest scope
   guard the project will ever get.
-- Do not invent terms, thresholds or features the owner did not name.
+- Do not invent terms, thresholds, features or restrictions ("no
+  JavaScript", "no library X") the owner did not name (T-017).
 - Do not start implementing in the same session.

@@ -6,7 +6,7 @@ Before reporting any task as done, verify:
 - [ ] Behaviour change? → `requirements/REQ-NNN-*.md` exists and is `APPROVED`
 - [ ] Stayed inside that requirement? Anything extra → Roadmap or new requirement
 - [ ] New domain term? → `.claude/glossary.md` updated first
-- [ ] Architecture/design decision? → `DECISIONS.md`, immediately
+- [ ] Architecture/design decision? → `DECISIONS.md`, immediately; FINAL only with the owner's or mentor's words, otherwise TENTATIVE (T-017)
 - [ ] Touches a `FINAL` decision or `architecture.md` rule? → stop, escalate
 
 **Code**
