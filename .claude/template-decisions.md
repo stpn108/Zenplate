@@ -149,3 +149,13 @@ that supersedes it and involve the mentor.
 | **In plain words** | A new project's front page on GitHub says what the project is, not "Zenplate". |
 | **Reasoning** | Owner decision after fieldnotes.care: weeks after onboarding the README still introduced the template, and `.env.example` still suggested `COMPOSE_PROJECT_NAME=zenplate`, which collides with other projects' Ofelia backup jobs on the same host (T-015). A checklist item alone did not catch it; the test does, on the first pull request after onboarding. |
 | **Rejected alternatives** | (A) A rule in `CLAUDE.md` — immutable and hash-verified; (B) a reminder in `SETUP.md` only — the mentor reads it once, Claude does the onboarding; (C) a separate README for the template — GitHub shows the root README of a template repository, so the template needs its own. |
+
+### T-017: Only the owner or the mentor makes a decision FINAL
+
+| | |
+|---|---|
+| **Decision** | Every entry in `DECISIONS.md` has a **Decided by** row. `FINAL` requires it to start with `Owner` or `Mentor`, with their words; a choice Claude makes on its own is `TENTATIVE` until one of them confirms it. Restrictions ("no JavaScript", "no library X") count as decisions and never go into a rule file such as `.claude/project.md` without the owner's words (`collaboration.md` §3, onboarding skill §6). `app/tests/test_decision_log.py` fails on a `FINAL` entry without such a row; in the template, whose log is empty, and in the `app-tests` container, where the repository root is not mounted, it has nothing to check. |
+| **In plain words** | Claude can no longer turn its own guess into a rule that later sessions treat as yours. |
+| **Reasoning** | Owner decision after fieldnotes.care (2026-12-16): "Wie zur Hölle kommst du darauf, dass ich kein JavaScript verwenden will?" That was the third project with a "no JavaScript" rule nobody asked for. In fieldnotes.care Claude wrote it as `FINAL` into D-001 and `project.md`; in denniswinter.de a Claude session put it into `CLAUDE.md`. Every later session read it as the owner's rule and followed it. A rule only Claude wrote has to look different from one the owner gave. |
+| **Rejected alternatives** | (A) A rule in `CLAUDE.md` — immutable and hash-verified; (B) a checklist line only — the "no JavaScript" rule passed every checklist, because Claude believed it; (C) banning restrictions outright — some are right, they just need the owner's word. |
+

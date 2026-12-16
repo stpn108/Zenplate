@@ -42,6 +42,9 @@ Ask the owner (and point them to the mentor when in doubt) before:
 - Anything a `FINAL` decision in `DECISIONS.md` or
   `.claude/template-decisions.md` forbids
 - Anything not covered by an approved requirement
+- Writing a restriction ("no JavaScript", "no library X") into a rule
+  file such as `.claude/project.md`, or marking a decision of your own
+  `FINAL` (T-017)
 
 Everything else that is reversible and inside the approved requirement:
 just do it and report.
