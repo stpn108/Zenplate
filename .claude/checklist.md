@@ -28,6 +28,7 @@ Before reporting any task as done, verify:
 - [ ] Breaking change? → **Ask first**, then bump `VERSION` to next major
 
 **Communication**
+- [ ] `README.md` or `.env.example` still describe Zenplate instead of the project? → onboarding skill §3 (T-016)
 - [ ] User-visible change? → entry in `RELEASE_NOTES.md` (see `.claude/release-notes.md`)
 - [ ] Pull request opened with the template; `Tests` check green; never ask the owner to merge red
 - [ ] Requirement set to `IMPLEMENTED` with version and tests (after merge)
