@@ -66,6 +66,8 @@ scripts/db-backup.sh    # pg_dump + retention, started by an Ofelia job (labels 
    `onboarding` skill: it asks the owner what the project is, whether the
    owner develops (`developer` mode) or defines requirements only (`owner`
    mode), and fills `project.md`, `glossary.md` and the first requirement.
+   It also replaces this README and the names in `.env.example` with the
+   project's own (T-016).
 3. Mentor, once per project: server checkout, `.env`, runner, branch
    rules. Step by step in `SETUP.md`.
 4. From then on, in `owner` mode: owner describes, Claude writes a

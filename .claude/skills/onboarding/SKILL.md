@@ -13,7 +13,10 @@ files below. Do not write application code in this session.
 ## 1. Before asking anything
 
 Read `.claude/project.md`. If it has no "ONBOARDING NOT DONE" banner and
-no `<placeholders>`, stop: onboarding was already done. Otherwise read
+no `<placeholders>`, onboarding was already done: stop, unless `README.md`
+still starts with `# Zenplate` or `.env.example` still says
+`COMPOSE_PROJECT_NAME=zenplate`; then do only the README and `.env.example`
+steps of §3 (T-016). Otherwise read
 `.claude/collaboration.md`, `.claude/requirements.md`, `.claude/glossary.md`
 and continue. Tell the person that the first session is a short interview
 and that nothing gets built yet.
@@ -56,6 +59,20 @@ before moving on.
 - Fill the glossary table; code names in `snake_case` from the English meaning.
 - Save REQ-001 with status `DRAFT`.
 - Set `RELEASE_NOTES.md` v0.1 date to today.
+- Replace the template's identity (T-016):
+  - `README.md`: the title becomes the project's name. The two
+    introduction paragraphs about Zenplate become two or three sentences
+    from the interview, plus one line "Built on the Zenplate template". The
+    section "Starting a new project" becomes a short map of where to read
+    what (`project.md`, `requirements/`, `DECISIONS.md`). Keep the sections
+    Environment Variables, Deployment, Versioning, Testing and Docker
+    Services, and adapt them to the chosen mode.
+  - `.env.example`: `COMPOSE_PROJECT_NAME`, `POSTGRES_DB`, `POSTGRES_USER`
+    and the user and database in `DATABASE_URL` change from `zenplate` to
+    the project's short name (lowercase, no spaces). Every project on one
+    server needs its own `COMPOSE_PROJECT_NAME` (T-015).
+  - `tests/test_template_identity.py` fails as soon as the banner is gone
+    while either file still describes the template.
 
 ## 4. Read back
 

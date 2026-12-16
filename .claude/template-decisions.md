@@ -140,3 +140,12 @@ that supersedes it and involve the mentor.
 | **In plain words** | The server's shared scheduler (Ofelia) makes the database backups, instead of an extra container in every project. |
 | **Reasoning** | Owner decision. The host already runs Ofelia; one scheduler for all projects replaces one idle container per project, and every new project had to remove that container by hand. T-003 rejected Ofelia labels because the daemon lived outside the repo; it is now part of the host's standard setup. The price: without a running Ofelia no project gets a backup, and nothing in the project notices. |
 | **Rejected alternatives** | (A) keep the loop container: one more container per project, duplicate of the host scheduler; (B) host cron: invisible in the repo |
+
+### T-016: Onboarding replaces the template's identity in `README.md` and `.env.example`
+
+| | |
+|---|---|
+| **Decision** | The onboarding skill (§3) rewrites the title and introduction of `README.md` for the project, replaces "Starting a new project" with a map of the project's documents, and renames `zenplate` in `.env.example` (`COMPOSE_PROJECT_NAME`, `POSTGRES_DB`, `POSTGRES_USER`, `DATABASE_URL`) to the project's short name. `app/tests/test_template_identity.py` checks both files once the "ONBOARDING NOT DONE" banner is gone; in the template itself, and in the `app-tests` container where the repository root is not mounted, it skips. |
+| **In plain words** | A new project's front page on GitHub says what the project is, not "Zenplate". |
+| **Reasoning** | Owner decision after fieldnotes.care: weeks after onboarding the README still introduced the template, and `.env.example` still suggested `COMPOSE_PROJECT_NAME=zenplate`, which collides with other projects' Ofelia backup jobs on the same host (T-015). A checklist item alone did not catch it; the test does, on the first pull request after onboarding. |
+| **Rejected alternatives** | (A) A rule in `CLAUDE.md` — immutable and hash-verified; (B) a reminder in `SETUP.md` only — the mentor reads it once, Claude does the onboarding; (C) a separate README for the template — GitHub shows the root README of a template repository, so the template needs its own. |
