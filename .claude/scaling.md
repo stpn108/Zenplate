@@ -25,7 +25,7 @@ Scale when one of these is measured, not guessed:
 | Load balancer | `haproxy` | The only service that binds host ports. Takes over `127.0.0.1:${PORTS_PREFIX}010`, the port `app` used before. |
 | Shared state | `redis` | Only if the app holds state in memory that all instances must see. |
 | DB pooling | `pgbouncer` | Only when `instances × pool_size` exceeds what Postgres should hold. |
-| Scheduled jobs | `scheduler` | One instance of the app image that runs jobs and serves no traffic. |
+| Scheduled jobs | none | The Ofelia on the host starts them in `app-1` (T-020). |
 
 Explicit `app-N` services instead of `deploy.replicas`: Compose recreates
 all replicas at once on a new image, so zero-downtime deploys are
@@ -38,9 +38,8 @@ impossible with replicas. Explicit services can be replaced one at a time
    rate-limit counters, debounce buffers, "already sent" sets: move to
    Redis or the database, or accept that they are per-instance. Config
    caches may stay in memory with a TTL (60 s is fine).
-2. **Scheduled jobs run once.** Every job wrapped in a leader lock
-   (`SET lock:<job> <instance> NX EX <ttl>` in Redis; fail-open with a
-   warning if Redis is down) or moved to the single `scheduler` service.
+2. **Scheduled jobs run once.** The Ofelia labels (T-020) go on `app-1`
+   only, never into `x-app-common`: every instance would define the same job.
 3. **Schema setup is concurrent-safe.** Already true: `migrate_schema()`
    holds a Postgres advisory lock (T-002).
 4. **HTTP health endpoint.** `GET /health` returning 200 only when DB
@@ -49,7 +48,7 @@ impossible with replicas. Explicit services can be replaced one at a time
 5. **Graceful shutdown.** On SIGTERM finish in-flight requests, then exit;
    HAProxy drains the instance during the deploy.
 6. **Unit tests do not need Redis.** An autouse fixture in `conftest.py`
-   makes the Redis client raise so locks fail open in tests (ZenTallyBot
+   makes the Redis client raise, so no test depends on it (ZenTallyBot
    D-123).
 
 ## Target Compose layout
@@ -68,6 +67,8 @@ x-app-common: &app-common
   mem_limit: 512m
   memswap_limit: 512m
   user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
   healthcheck:
     test: ["CMD-SHELL", "curl -fs http://localhost:8000/health || exit 1"]
     interval: 10s
@@ -80,14 +81,9 @@ x-app-common: &app-common
   restart: unless-stopped
 
 services:
-  app-1: { <<: *app-common }
+  app-1: { <<: *app-common }             # plus the Ofelia labels of all jobs (T-020)
   app-2: { <<: *app-common }
   app-3: { <<: *app-common }
-
-  scheduler:
-    <<: *app-common
-    command: ["python", "scheduler.py"]   # jobs only, no HTTP
-    healthcheck: { test: ["CMD", "python", "healthcheck.py"], interval: 30s, timeout: 10s, retries: 3 }
 
   haproxy:
     image: haproxy:3.0-alpine
@@ -167,7 +163,7 @@ instances are fixed services, and this stays readable.
 Replace the single stop/rm/up block with, per instance:
 
 ```bash
-DEPLOY_SERVICES="app-1 app-2 app-3 scheduler"
+DEPLOY_SERVICES="app-1 app-2 app-3"
 docker compose build $DEPLOY_SERVICES            # once, before touching anything
 for svc in $DEPLOY_SERVICES; do
     docker compose up -d --no-deps --force-recreate "$svc"

@@ -18,11 +18,11 @@ from utils import today_str, now_utc, local_today
 |-----------|---------------|
 | `utils.LOCAL_TZ` | `tz.gettz(os.getenv("TZ", "Europe/Berlin"))` |
 | Docker | `TZ` from `.env`, default `Europe/Berlin` |
-| Scheduler (if any) | Pass `LOCAL_TZ` explicitly; schedulers default to UTC |
+| Scheduled jobs | Ofelia runs in `Europe/Berlin`; with another `TZ`, name the zone in the schedule (`.claude/deployment.md`) |
 
 ### Common timezone mistakes
 
-1. **Scheduler runs in UTC instead of local** → the scheduler was not given `LOCAL_TZ`
+1. **Job starts hours off** → the project's `TZ` is not `Europe/Berlin` and the schedule has no `CRON_TZ=`
 2. **Naive vs. aware datetimes** → `now_utc()` for timestamps, `local_today()` for dates
 3. **04:00 boundary ignored in tests** → seed test data relative to
    `local_today()`, never `date.today()` (see `.claude/testing.md`)

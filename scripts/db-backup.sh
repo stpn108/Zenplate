@@ -12,7 +12,7 @@ case "$RETENTION" in
     ''|*[!0-9]*|0) echo "BACKUP_RETENTION_DAYS must be a whole number of at least 1, got '$RETENTION'" >&2; exit 1 ;;
 esac
 
-STAMP=$(date +%Y-%m-%d-%H-%M-%S)
+STAMP=$(TZ="${BACKUP_TZ:-Europe/Berlin}" date +%Y-%m-%d-%H-%M-%S)  # local time; the container runs in UTC
 TARGET="/backups/backup_${STAMP}.sql.gz"
 TMP="${TARGET}.tmp"
 trap 'rm -f "$TMP"' EXIT

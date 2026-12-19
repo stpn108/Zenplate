@@ -13,6 +13,7 @@ docker-compose.yml
   (exported by `redeploy.sh`). Postgres manages its own user.
 - Every service has `mem_limit` + `memswap_limit` so one runaway container
   cannot take the host down.
+- `app` runs without Linux capabilities and cannot gain privileges (T-023).
 - `TZ` comes from `.env` (default `Europe/Berlin`).
 - **One `app` service is the default.** Instances are named `app-1..N`
   behind HAProxy only when scaling is measured as necessary; never
@@ -41,6 +42,7 @@ GitHub Actions:  "Auto-bump version" (VERSION += 0.1) on main
                    └── on completion: "Deploy" on the self-hosted runner
 Server (runner): cd $DEPLOY_DIR && git pull && ./redeploy.sh
                    ├── shell overrides a key from .env → stop (T-012)
+                   ├── docker-compose.yml invalid or a variable missing in .env → stop (T-023)
                    ├── pytest -n 4 --testmon in the app-tests container (four workers, T-014)
                    ├── FAIL → stop, nothing deployed, workflow red
                    ├── build image (layer cache, T-013) while old app keeps running
@@ -81,11 +83,45 @@ GitHub Actions:  comment on the merged PR: ✅ Deployed vX.Y / ❌ failed + log 
 
 | Script | Purpose |
 |--------|---------|
-| `redeploy.sh` | Tests → build → deploy → verify. Aborts on first failure. From a terminal it runs detached, log in `redeploy.log` (T-011); refuses shell overrides of `.env` (T-012); `--no-cache` rebuilds the images without the build cache (T-013) |
-| `merge-to-main.sh` | Terminal alternative to the Merge button; never leaves a half merge (T-010) |
-| `scripts/test_deploy_scripts.py` | Tests for both scripts. Run on the host, not in a container: `python3 scripts/test_deploy_scripts.py` |
+| `redeploy.sh` | Tests → build → deploy → verify. Aborts on first failure. From a terminal it runs detached, log in `redeploy.log` (T-011); refuses shell overrides of `.env` (T-012) and a variable missing in it (T-023); `--no-cache` rebuilds the images without the build cache (T-013) |
+| `merge-to-main.sh` | Terminal alternative to the Merge button; never leaves a half merge (T-010); takes along what other sessions pushed to the branch (T-021) |
+| `scripts/test_deploy_scripts.py` | Tests for the deploy scripts. Run on the host, not in a container: `python3 scripts/test_deploy_scripts.py` |
 | `version.sh` | Repo version vs. running container |
 | `scripts/db-backup.sh` | pg_dump + retention, run by the Ofelia job defined by labels on `db` (T-015) |
+
+## Scheduled jobs (T-020)
+
+Ofelia already runs on the host (callisto-services) and starts the scheduled
+jobs of every project. A project only carries labels. **Never add an Ofelia
+container to a project, and no other scheduler either**: no APScheduler,
+Celery beat or job queue of a bot library, no crontab, no `sleep` loop.
+
+A job is a function in `app/jobs.py`, started as `python jobs.py <name>`. The
+labels go on the service it runs in, as the backup job on `db` shows:
+
+```yaml
+    labels:
+      - "ofelia.enabled=true"
+      - "ofelia.job-exec.<name>-${COMPOSE_PROJECT_NAME:-zenplate}.schedule=0 0 8 * * *"
+      - "ofelia.job-exec.<name>-${COMPOSE_PROJECT_NAME:-zenplate}.command=python jobs.py <name>"
+      - "ofelia.job-exec.<name>-${COMPOSE_PROJECT_NAME:-zenplate}.user=${HOST_UID:-1000}:${HOST_GID:-1000}"
+      - "ofelia.job-exec.<name>-${COMPOSE_PROJECT_NAME:-zenplate}.no-overlap=true"
+```
+
+- **Name**: job names are global on the host, so each carries the project name.
+- **Schedule**: six fields, seconds first, in Ofelia's timezone. That is
+  `Europe/Berlin`, like the default `TZ` here. A project with another `TZ`
+  puts the zone in front: `CRON_TZ=America/New_York 0 0 8 * * *`.
+- **Missed runs**: while a deploy replaces the container, a job cannot start.
+  Each run handles everything due since the last one, not only what is due now.
+- **Times per user** (reminders): one job every minute that picks up what is
+  due from the database.
+- **Failure**: exit with a non-zero code. The output is in Ofelia's log, not
+  in `docker compose logs app`; every run also writes a row, so that a
+  missing run is noticed.
+- **New or changed labels** take effect with the deploy: Ofelia follows
+  container starts and stops (`--docker-events`) and needs no restart. Its web
+  interface lists the registered jobs (port 3495 on the host, loopback only).
 
 ## Network & security posture
 

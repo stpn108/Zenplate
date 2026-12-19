@@ -18,7 +18,36 @@ if [ -e "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then
     exit 1
 fi
 
+# T-010: the dry run below merges and aborts, which is only safe on a clean
+# tree — an abort would otherwise take uncommitted work with it.
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo "Uncommitted changes present. Commit or stash them first:"
+    git status --short --untracked-files=no | sed 's/^/  /'
+    exit 1
+fi
+
 echo "Merge ${BRANCH} → main"
+
+# T-021: every session works on the same branch, so origin may hold commits this
+# checkout has never seen. Take them along, or they are missing from main and
+# the push at the end is rejected. A merge, never a rebase or a force push.
+if git ls-remote --exit-code origin "refs/heads/${BRANCH}" >/dev/null; then
+    git fetch -q origin "$BRANCH"
+    if ! git merge --no-edit FETCH_HEAD; then
+        CONFLICTS=$(git diff --name-only --diff-filter=U)
+        git merge --abort 2>/dev/null || true
+        echo ""
+        echo "ABORTED: '${BRANCH}' on GitHub holds work that conflicts with this checkout."
+        echo "Nothing was merged and main is unchanged."
+        echo ""
+        echo "Conflicting files:"
+        echo "$CONFLICTS" | sed 's/^/  /'
+        echo ""
+        echo "Resolve it on the branch, then run this script again:"
+        echo "  git pull --no-rebase origin ${BRANCH}"
+        exit 1
+    fi
+fi
 
 git switch main
 
@@ -35,14 +64,6 @@ if ! git pull --ff-only origin main 2>/dev/null; then
         STASHED="yes"
     fi
     git pull --ff-only origin main
-fi
-
-# T-010: the dry run below merges and aborts, which is only safe on a clean
-# tree — an abort would otherwise take uncommitted work with it.
-if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-    echo "Uncommitted changes present. Commit or stash them first:"
-    git status --short --untracked-files=no | sed 's/^/  /'
-    exit 1
 fi
 
 # T-010: refuse to start a merge that would strand the repo. Without this,
@@ -89,5 +110,11 @@ if [ "$STASHED" = "yes" ]; then
     git stash pop >/dev/null || echo "Stash pop conflict — review with 'git stash list'."
 fi
 
-git push
+if ! git push; then
+    echo ""
+    echo "main is merged and pushed, but '${BRANCH}' could not be updated on GitHub."
+    echo "Usually another session pushed to it in the meantime. Nothing is lost:"
+    echo "run this script again to take that work along (T-021)."
+    exit 1
+fi
 echo "Branch '${BRANCH}' updated to main and pushed."

@@ -176,3 +176,39 @@ that supersedes it and involve the mentor.
 | **In plain words** | If Claude does something you did not want, it asks whether to rule that out for good. The first such rule: no more invented limits that make data disappear unnoticed. |
 | **Reasoning** | Owner decision, 2026-12-19. A cap like `rows[:50]` passes every test with little data and fails in production without an error. A rule alone does not hold (T-016, T-017), so there is a check. The first version was a normal test; `--testmon`, which the deploy uses, skipped it after a change to the code it should check. |
 | **Rejected alternatives** | (A) A checklist line only: Claude believes its own caps are sensible; (B) a normal test: skipped by testmon in the deploy; (C) a ruff rule: ruff has none for slices or limits; (D) record classes without asking: Claude's guess would become the user's rule (T-017) |
+
+### T-020: The Ofelia on the host is the only scheduler; no Ofelia container in a project
+
+| | |
+|---|---|
+| **Decision** | Extends T-015 from backups to every scheduled job. Ofelia runs once on the host (callisto-services); a project defines its jobs as `job-exec` labels on the service they run in, named `<job>-<COMPOSE_PROJECT_NAME>`. App jobs are functions in `app/jobs.py`, started as `python jobs.py <name>`. A project contains no Ofelia container, no scheduler library, no crontab and no `sleep` loop. With several app instances the labels go on `app-1` only, which replaces the `scheduler` service and the Redis leader locks in `scaling.md`. Schedules run in Ofelia's timezone, `Europe/Berlin`; a project with another `TZ` names its zone in the schedule (`CRON_TZ=`). The backup files carry local time in their name (`BACKUP_TZ`), while Postgres stays on UTC. Rules and example: `.claude/deployment.md`, "Scheduled jobs". |
+| **In plain words** | Everything that has to happen at a certain time is started by the one scheduler that already runs on the server. |
+| **Reasoning** | Owner decision, 2026-12-19: "wir sollten auch Ophelia zum Schedulen generell nutzen, aber keinen eigenen Ophelia-Container starten in dem Projekt." One place shows all jobs of all projects, and a job runs once however many app instances exist. A second Ofelia on the host would read the labels of all containers as well and start every job twice, unless it is filtered to its own project. The price is the one from T-015: without a running Ofelia no job runs, and nothing in the project notices. |
+| **Rejected alternatives** | (A) A scheduler in the app: needs a lock as soon as there are two instances, and its jobs are invisible from outside; (B) an Ofelia container per project, as a rule from April 2026 had it: one more container per project and the double starts described above; (C) host cron: invisible in the repo |
+
+### T-021: `merge-to-main.sh` takes along what other sessions pushed to the branch
+
+| | |
+|---|---|
+| **Decision** | Before it touches `main`, the script merges `origin/<branch>` into the local branch. A conflict there aborts the merge, names the files and leaves branch and `main` as they were. If the final push of the branch is rejected because somebody pushed during the run, it says so; the next run takes that work along. Never a rebase, never a force push. The check for uncommitted changes (T-010) now runs first. |
+| **In plain words** | If two Claude conversations worked on the project, merging brings the work of both to `main`. |
+| **Reasoning** | T-018 puts all sessions on one branch. Commits pushed from another session were missing from `main`, and the script ended with a rejected push (reproduced). The fix was on an old branch that was never merged. |
+| **Rejected alternatives** | (A) Only refuse and ask for a `git pull`: one more manual step for the normal case; (B) rebase: rewrites commits that are already pushed |
+
+### T-022: The placeholder `main.py` stays alive until Docker stops it
+
+| | |
+|---|---|
+| **Decision** | `main()` waits after "Ready." until `SIGTERM` arrives, then ends cleanly. A project replaces the wait with its server or run loop. |
+| **In plain words** | A new project can be deployed right away, even before it contains any function of its own. |
+| **Reasoning** | `main()` returned at once, so the container restarted forever and the first deploy of every fresh project failed its health check (T-004). The signal handler matters because Python is process 1 in the container, where an unhandled `SIGTERM` is ignored: without it every deploy waits ten seconds for Docker to kill the app. |
+| **Rejected alternatives** | (A) An endless `sleep`: same effect, but ignores `SIGTERM`; (B) a small web server as placeholder: the template does not know yet whether the project has one |
+
+### T-023: The deploy checks the configuration first; the app container gives up its privileges
+
+| | |
+|---|---|
+| **Decision** | `redeploy.sh` runs `docker compose config -q` before the tests and stops when the file is invalid or a variable is not set. `POSTGRES_PASSWORD=change-me` is a warning, not a stop. `app` runs with `cap_drop: [ALL]` and `no-new-privileges`; a project that needs a capability adds exactly that one with `cap_add`. `.gitignore` covers `.env.*` (except `.env.example`), `*.sql`, `*.sql.gz`, `*.pem` and `*.key`. |
+| **In plain words** | A forgotten setting stops the deploy while the app is still running. Passwords, keys and database dumps do not end up on GitHub by accident. |
+| **Reasoning** | Docker Compose only warns about a missing variable, exits with 0 and continues with an empty value (checked with v2.24.3), so the running app was replaced by one without its database. The app runs as a normal user and needs no capability. The password stays a warning because an existing database keeps its old password until it is changed there as well. |
+| **Rejected alternatives** | (A) Relying on the exit code of `docker compose config`: misses the missing variable; (B) `${VAR:?}` in `docker-compose.yml`: has to be remembered for every new variable; (C) a read-only file system: depends on what a project writes |

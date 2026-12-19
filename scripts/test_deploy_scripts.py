@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests for redeploy.sh's terminal detach (T-011), .env guard (T-012), --no-cache (T-013) and four test
-workers (T-014), and merge-to-main.sh's guards (T-010).
+workers (T-014) and configuration check (T-023), merge-to-main.sh's guards (T-010) and shared branch (T-021),
+db-backup.sh's file names (T-020), and the ignore rules (T-023).
 
 The deploy scripts live outside app/, so the app-tests container and ci.yml cannot see them.
 Run on the host from the repo root (needs bash, git, flock, setsid, GNU tail):
@@ -11,6 +12,7 @@ redeploy.sh runs for real under a pseudo-terminal, with a fake `docker` on PATH;
 sent as the terminal's ^C. merge-to-main.sh runs against throwaway git repos with a local origin.
 Exit code 0 = all checks passed.
 """
+import datetime as dt
 import os
 import pty
 import re
@@ -21,6 +23,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from zoneinfo import ZoneInfo
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = []
@@ -35,7 +38,8 @@ def check(name, ok, detail=""):
 
 # Stands in for `docker` and `docker compose`: the app is healthy at once and runs FAKE_COMMIT;
 # `logs -f` prints LOGLINE until it is killed. A build of the service named in FAKE_BUILD_FAIL fails.
-# Every compose call is appended to FAKE_COMPOSE_LOG when that is set.
+# Every compose call is appended to FAKE_COMPOSE_LOG when that is set. `config` prints FAKE_CONFIG_ERR and
+# exits with FAKE_CONFIG_EXIT.
 FAKE_DOCKER = r"""#!/bin/bash
 if [ "$1" = "compose" ]; then
     shift
@@ -45,6 +49,8 @@ if [ "$1" = "compose" ]; then
         build) sleep "${FAKE_BUILD_SLEEP:-0}"
                [ -n "${FAKE_BUILD_FAIL:-}" ] && [ "${!#}" = "$FAKE_BUILD_FAIL" ] && exit 1
                exit 0 ;;
+        config) [ -n "${FAKE_CONFIG_ERR:-}" ] && echo "$FAKE_CONFIG_ERR" >&2
+               exit "${FAKE_CONFIG_EXIT:-0}" ;;
         ps)    echo healthy; exit 0 ;;
         exec)  echo "$FAKE_COMMIT"; exit 0 ;;
         logs)  [ "$2" = "-f" ] || exit 0
@@ -272,6 +278,36 @@ def test_redeploy(base):
           and "ofelia.job-exec.backup-${COMPOSE_PROJECT_NAME:-zenplate}.command=/bin/sh /db-backup.sh" in compose,
           f"{p.returncode} {calls}")
 
+    # Both lines are real output of docker compose v2.24.3, which exits 0 on a missing variable.
+    unset = 'level=warning msg="The \\"DATABASE_URL\\" variable is not set. Defaulting to a blank string."'
+    for name, fake, expected in [
+        ("a variable missing in .env", {"FAKE_CONFIG_ERR": unset}, "Not set in .env: DATABASE_URL"),
+        ("an invalid docker-compose.yml", {"FAKE_CONFIG_ERR": "yaml: line 92: broken", "FAKE_CONFIG_EXIT": "15"},
+         "yaml: line 92: broken"),
+    ]:
+        d, env = make_deploy_dir(base)
+        p, calls = compose_calls(d, dict(env, **fake))
+        check(f"redeploy: {name} stops it before tests, build and stop (T-023)",
+              p.returncode == 1 and expected in p.stderr and calls == ["config -q"], f"{p.returncode} {calls} {p.stderr}")
+
+    for value, warned in [("change-me", True), ('"change-me"  # later', True), ("change-me-not", False), ("s3cr3t", False)]:
+        d, env = make_deploy_dir(base)
+        open(os.path.join(d, ".env"), "w").write(f"POSTGRES_PASSWORD={value}\n")
+        p = run_inline(d, env)
+        check(f"redeploy: the example password is a warning, not a stop ({value})",
+              p.returncode == 0 and ("still the example value" in p.stdout) == warned, f"{p.returncode} {p.stdout[:400]}")
+
+    app = compose.split("\n  app:\n")[1].split("\n  app-tests:\n")[0]
+    check("compose: the app container has no capabilities and cannot gain privileges (T-023)",
+          "cap_drop: [ALL]" in app and 'security_opt: ["no-new-privileges:true"]' in app, app)
+
+
+def test_gitignore():
+    for path, ignored in [(".env", True), (".env.production", True), (".env.example", False), ("dump.sql", True),
+                          ("backup.sql.gz", True), ("server.pem", True), ("certs/server.key", True), ("app/main.py", False)]:
+        rc = git(REPO, "check-ignore", "--no-index", "-q", path, check_rc=False).returncode
+        check(f"gitignore: {path} is {'ignored' if ignored else 'tracked'} (T-023)", rc == (0 if ignored else 1), f"{rc}")
+
 
 # ------------------------------------------------------------ merge-to-main.sh
 
@@ -301,8 +337,16 @@ def merge_setup(base):
     return work
 
 
-def run_merge(work):
-    script = open(os.path.join(REPO, "merge-to-main.sh")).read().replace("\nsleep 15\n", "\nsleep 0\n")
+def push_from_other_session(work, filename, content):
+    """A second clone commits on claude/feature and pushes; the work clone does not know about it."""
+    other = os.path.join(os.path.dirname(work), "other")
+    git(other, "fetch", "-q"); git(other, "switch", "-q", "claude/feature")
+    open(os.path.join(other, filename), "w").write(content)
+    git(other, "add", "-A"); git(other, "commit", "-qm", f"other session: {filename}"); git(other, "push", "-q")
+
+
+def run_merge(work, while_waiting="sleep 0"):
+    script = open(os.path.join(REPO, "merge-to-main.sh")).read().replace("\nsleep 15\n", f"\n{while_waiting}\n")
     return subprocess.run(["bash", "-c", script], cwd=work, capture_output=True, text=True)
 
 
@@ -339,12 +383,78 @@ def test_merge_to_main(base):
     kept = "uncommitted" in open(os.path.join(work, "feature.txt")).read()
     check("merge: uncommitted change stops it and survives", p.returncode != 0 and kept, f"{p.returncode} {p.stdout}")
 
+    work = merge_setup(base)
+    push_from_other_session(work, "other.txt", "other\n")
+    open(os.path.join(work, "local.txt"), "w").write("local\n")
+    git(work, "add", "-A"); git(work, "commit", "-qm", "local, not pushed")
+    p = run_merge(work)
+    on_main = git(work, "ls-tree", "--name-only", "origin/main").stdout.split()
+    same = git(work, "rev-parse", "origin/claude/feature").stdout == git(work, "rev-parse", "origin/main").stdout
+    check("merge: takes along what another session pushed to the branch (T-021)",
+          p.returncode == 0 and same and {"other.txt", "local.txt", "feature.txt"} <= set(on_main),
+          f"{p.returncode} {on_main} {p.stdout[-300:]} {p.stderr[-300:]}")
+
+    work = merge_setup(base)
+    push_from_other_session(work, "feature.txt", "other side\n")
+    open(os.path.join(work, "feature.txt"), "w").write("local side\n")
+    git(work, "commit", "-qam", "local edit")
+    main_before = git(work, "ls-remote", "origin", "refs/heads/main").stdout
+    p = run_merge(work)
+    clean = git(work, "status", "--porcelain").stdout == "" and not os.path.exists(os.path.join(work, ".git", "MERGE_HEAD"))
+    check("merge: a conflict with another session stops it, branch and main untouched (T-021)",
+          p.returncode == 1 and clean and "feature.txt" in p.stdout and "main is unchanged" in p.stdout
+          and git(work, "branch", "--show-current").stdout.strip() == "claude/feature"
+          and git(work, "log", "-1", "--format=%s").stdout.strip() == "local edit"
+          and git(work, "ls-remote", "origin", "refs/heads/main").stdout == main_before, f"{p.returncode} {p.stdout[-400:]}")
+
+    work = merge_setup(base)
+    late = ("(cd ../other && git fetch -q && git switch -q claude/feature && echo late > late.txt && git add -A"
+            " && git commit -qm late && git push -q)")
+    p = run_merge(work, while_waiting=late)
+    second = run_merge(work)
+    on_main = git(work, "ls-tree", "--name-only", "origin/main").stdout.split()
+    check("merge: a push during the run is reported, the next run takes it along (T-021)",
+          p.returncode == 1 and "run this script again" in p.stdout and second.returncode == 0 and "late.txt" in on_main,
+          f"{p.returncode} {second.returncode} {on_main} {p.stdout[-300:]} {second.stderr[-300:]}")
+
+    work = merge_setup(base)
+    git(work, "switch", "-qc", "claude/local-only", "--track", "origin/claude/feature")
+    git(work, "branch", "--unset-upstream")
+    git(work, "config", "push.autoSetupRemote", "true")
+    p = run_merge(work)
+    check("merge: a branch that was never pushed works (T-021)", p.returncode == 0, f"{p.returncode} {p.stdout[-300:]} {p.stderr[-300:]}")
+
+
+# --------------------------------------------------------------- db-backup.sh
+
+def test_backup(base):
+    """Bug: the db container has no TZ, so the dump files carried UTC in their names."""
+    d = tempfile.mkdtemp(dir=base)
+    backups = os.path.join(d, "backups")
+    os.makedirs(backups)
+    with open(os.path.join(REPO, "scripts", "db-backup.sh")) as src, open(os.path.join(d, "db-backup.sh"), "w") as dst:
+        dst.write(src.read().replace("/backups", backups))
+    dump = os.path.join(d, "pg_dump")
+    open(dump, "w").write("#!/bin/sh\nhead -c 2000 /dev/urandom | od -An -tx1\n")
+    os.chmod(dump, 0o755)
+    env = {"PATH": d + os.pathsep + os.environ["PATH"], "TZ": "UTC", "BACKUP_TZ": "Asia/Tokyo",
+           "POSTGRES_USER": "u", "POSTGRES_DB": "db"}
+    p = subprocess.run(["sh", os.path.join(d, "db-backup.sh")], env=env, capture_output=True, text=True)
+    files = os.listdir(backups)
+    named = dt.datetime.strptime(files[0], "backup_%Y-%m-%d-%H-%M-%S.sql.gz") if len(files) == 1 else None
+    now = dt.datetime.now(ZoneInfo("Asia/Tokyo")).replace(tzinfo=None)
+    check("backup: the file name carries the project's local time (T-020)",
+          p.returncode == 0 and named is not None and abs((now - named).total_seconds()) < 60,
+          f"{p.returncode} {files} {p.stderr}")
+
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--hold":  # helper: one detached deploy holding the lock
         run_tty(sys.argv[2], {}, action="ctrl-c", when="LOGLINE")
         sys.exit(0)
     with tempfile.TemporaryDirectory() as base:
+        test_backup(base)
+        test_gitignore()
         test_redeploy(base)
         test_merge_to_main(base)
     print("ALL PASS" if all(RESULTS) else "SOME FAILED")

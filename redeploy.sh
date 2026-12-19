@@ -127,6 +127,28 @@ if [ ! -w volumes/backups ]; then
 fi
 chmod 700 volumes/backups 2>/dev/null || warn "Could not restrict volumes/backups to the owner (chmod 700)."
 
+# --- Check the configuration before anything runs (T-023) ---
+# docker compose only warns about a variable that is missing in .env and carries on with an empty
+# value. The deploy would then stop the running app and start one without its database or port.
+CONFIG_OUT=$(docker compose config -q 2>&1)
+CONFIG_EXIT_CODE=$?
+if [ $CONFIG_EXIT_CODE -ne 0 ]; then
+    err "docker-compose.yml is invalid. Deployment aborted. The running app is unchanged."
+    err "$CONFIG_OUT"
+    exit 1
+fi
+UNSET_VARS=$(sed -nE 's/.*The \\?"([A-Za-z0-9_]+)\\?" variable is not set.*/\1/p' <<< "$CONFIG_OUT" | sort -u | tr '\n' ' ')
+if [ -n "$UNSET_VARS" ]; then
+    err "Not set in .env: ${UNSET_VARS}"
+    err "Add them (see .env.example). If a name is the end of a password with a \$ in it, put that value in single quotes."
+    err "Deployment aborted. The running app is unchanged."
+    exit 1
+fi
+# Only a warning: an existing database keeps its old password until ALTER USER changes it there too.
+if grep -Eq "^(export )?POSTGRES_PASSWORD=[\"']?change-me[\"']?[[:space:]]*(#.*)?\$" .env 2>/dev/null; then
+    warn "POSTGRES_PASSWORD in .env is still the example value. Set a random one: openssl rand -hex 24"
+fi
+
 # --- STEP 0: PRE-FLIGHT TESTS ---
 TIMESTAMP=$(date +%s)
 TEST_CONTAINER_NAME="test_run_${TIMESTAMP}"

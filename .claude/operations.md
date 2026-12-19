@@ -107,7 +107,7 @@ docker compose exec db sh /db-backup.sh        # run a backup now
 docker compose logs ofelia                     # in callisto-services: job log
 ```
 
-Without a running Ofelia no backup is made. After the first deploy check that
+Without a running Ofelia no backup is made and no scheduled job runs. After the first deploy check that
 a file appears in `volumes/backups/` within one schedule period.
 
 #### Restore

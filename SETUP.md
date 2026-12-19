@@ -90,7 +90,8 @@ the server share that user.
    docker network create shared_net
    ```
    Ofelia must run on the server (callisto-services): it makes the
-   database backups of every project (T-015).
+   database backups of every project (T-015) and starts their scheduled
+   jobs (T-020). Projects never bring their own.
 3. Clone the project as the deploy user:
    ```bash
    sudo -iu deploy

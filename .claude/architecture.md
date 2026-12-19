@@ -32,7 +32,7 @@ Data       (SQLAlchemy models, queries, migrations, external clients)
 | A table or column | `database.py` model + numbered migration |
 | A calculation, rule or threshold | A service module (`<domain>_service.py`), one function, unit-tested |
 | An HTTP endpoint | `webapp.py` (or a router module under it); delegates to a service |
-| A scheduled job | A job function next to the scheduler setup; delegates to a service |
+| A scheduled job | A function in `jobs.py`, started by the Ofelia on the host through labels (`.claude/deployment.md`); delegates to a service |
 | User-facing text | `strings.py` (DE + EN) |
 | A date or time helper | `utils.py` |
 | A new external system | `<vendor>_client.py`, one module, one config section |
@@ -84,4 +84,5 @@ surprise for users is not.
 - Global mutable state as a cache or a registry without a decision
 - Catch-all `except Exception: pass`
 - Hard-coded secrets, URLs, tenant ids, prices
+- A scheduler in the app or an Ofelia container in the project (T-020)
 - A second way to do something that already has one way

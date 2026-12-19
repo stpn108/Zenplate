@@ -2,6 +2,12 @@
 *volumes*
 __pycache__
 .env
+.env.*
+!.env.example
+*.sql
+*.sql.gz
+*.pem
+*.key
 *.swp
 ignored*
 .DS_Store

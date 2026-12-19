@@ -18,6 +18,7 @@ Before reporting any task as done, verify:
 - [ ] New external dependency or optional extra? → `requirements.txt`, pinned
 - [ ] User-facing text? → `strings.py` (DE + EN)
 - [ ] Time-based logic? → `utils.local_today()` / `utils.now_utc()`, NOT `datetime.now()`
+- [ ] Scheduled job? → function in `jobs.py` + Ofelia labels on the service; no scheduler in the app, no Ofelia container (T-020)
 - [ ] Domain number computed? → in exactly one function
 - [ ] Feature with data? → which table logs it, `created_at` present?
 - [ ] Any number that caps data (slice, `limit`, `max_…`, first page only)? → asked for and reported, or removed (EC-001)
