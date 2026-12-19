@@ -82,10 +82,11 @@ criteria. Ask for an explicit yes. On yes, set REQ-001 to `APPROVED`.
 
 ## 5. Deliver
 
-Commit on a branch `claude/onboarding` and open a pull request titled
-"Project onboarding". In `owner` mode, tell the owner to press Merge on
-GitHub and that implementation of REQ-001 starts in the next session. In
-`developer` mode, tell the developer the branch is ready to merge.
+Commit on the working branch (`project.md`, "Branch and pull requests") and
+push it. Only if "Deployment by GitHub runner" says `yes`: open a pull
+request titled "Project onboarding" and tell the owner to press Merge on
+GitHub. Tell the person that implementation of REQ-001 starts in the next
+session.
 
 ## 6. Do not
 

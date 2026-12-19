@@ -5,7 +5,7 @@
 | **Status** | DRAFT |
 | **Date** | YYYY-MM-DD |
 | **Requested by** | <owner name> |
-| **Implemented in** | — (version, branch, PR once done) |
+| **Implemented in** | — (version once released) |
 | **Related decisions** | — (D-xxx) |
 | **Supersedes / superseded by** | — |
 

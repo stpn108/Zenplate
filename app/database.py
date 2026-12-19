@@ -43,7 +43,7 @@ class Base(DeclarativeBase):
 class ExampleItem(Base):
     __tablename__ = "example_items"
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    name: Mapped[str] = mapped_column(String(255))
+    name: Mapped[str] = mapped_column(Text)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -95,7 +95,7 @@ def migrate_schema(db_engine=None):
         Base.metadata.create_all(conn)
         conn.execute(sqltext(
             "CREATE TABLE IF NOT EXISTS schema_migrations ("
-            "version VARCHAR(64) PRIMARY KEY, "
+            "version TEXT PRIMARY KEY, "
             "applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)"
         ))
         applied = {

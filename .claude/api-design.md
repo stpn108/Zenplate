@@ -60,8 +60,9 @@ GET    /api/v1/users/{external_id}/export   # all personal data as JSON
 
 ## 6. Pagination
 
-Cursor-based on every list endpoint: `limit` (default 50, max 100),
-opaque `cursor`. Response `{"data": [...], "pagination": {"next_cursor": …, "has_more": …}}`.
+Cursor-based on every list endpoint: `limit` (default 50, max 100; more is
+rejected with 422, never lowered silently, EC-001), opaque `cursor`.
+Response `{"data": [...], "pagination": {"next_cursor": …, "has_more": …}}`.
 Offset pagination is forbidden (skips/duplicates under concurrent writes).
 
 ## 7. Timeouts

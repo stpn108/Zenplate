@@ -7,6 +7,10 @@ half happens on GitHub. The second half is for the mentor on the server.
 
 ## For the owner (GitHub only)
 
+"Release a change" and "See what is live" apply only with a GitHub runner
+(`project.md`). Without one the mentor releases; Claude tells you when a
+change is ready.
+
 ### Release a change
 
 1. Open the pull request Claude sent you. Read "What changes for users".
@@ -62,7 +66,7 @@ session does not stop it, Ctrl-C does; after a reconnect,
 `tail -f redeploy.log` shows the run. `./redeploy.sh --no-cache` rebuilds
 the images without the build cache, so unpinned packages get their latest
 versions. `./merge-to-main.sh` merges a branch to `main` from
-the terminal and waits for the version bump; only for `developer` mode.
+the terminal and waits for the version bump; used when there is no runner.
 
 ### Is the right version running?
 

@@ -55,6 +55,8 @@ with Session(engine) as s:
   on every table.
 - Booleans as `is_<state>` / `has_<thing>`; never a bare adjective.
 - Foreign keys as `<table_singular>_id`.
+- Text columns are `Text`, not `String(n)`: the length is an arbitrary cap
+  (EC-001), and Postgres gains nothing from it.
 - Names come from `.claude/glossary.md`. Check it before inventing one.
 
 ## Personal data

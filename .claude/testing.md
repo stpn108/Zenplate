@@ -37,6 +37,9 @@ The deploy scripts have their own tests outside `app/`, run on the host:
 - `test_migrations.py` — the migration runner applies once, skips applied,
   rolls back on failure.
 - `test_healthcheck.py` — the container health probe.
+- `limits.py` — stops the session on an unexplained cap (EC-001). Started by
+  `conftest.py`, not a test: `--testmon` skips tests whose imported code did
+  not change, so it would skip a test that only reads files, also in the deploy.
 
 ## Determinism rules
 

@@ -60,7 +60,7 @@ that supersedes it and involve the mentor.
 | **Reasoning** | Rule 1 is immutable. ZenTallyBot's log became bilingual over time; a plain-words row avoids a second document. |
 | **Rejected alternatives** | (A) owner-language files — violates Rule 1; (B) two versions of each file — drift |
 
-### T-007: Release = merge a pull request on GitHub; the server tests and deploys automatically
+### T-007: Release = merge a pull request on GitHub; the server tests and deploys automatically (amended by T-018)
 
 | | |
 |---|---|
@@ -159,3 +159,20 @@ that supersedes it and involve the mentor.
 | **Reasoning** | Owner decision after fieldnotes.care (2026-12-16): "Wie zur Hölle kommst du darauf, dass ich kein JavaScript verwenden will?" That was the third project with a "no JavaScript" rule nobody asked for. In fieldnotes.care Claude wrote it as `FINAL` into D-001 and `project.md`; in denniswinter.de a Claude session put it into `CLAUDE.md`. Every later session read it as the owner's rule and followed it. A rule only Claude wrote has to look different from one the owner gave. |
 | **Rejected alternatives** | (A) A rule in `CLAUDE.md` — immutable and hash-verified; (B) a checklist line only — the "no JavaScript" rule passed every checklist, because Claude believed it; (C) banning restrictions outright — some are right, they just need the owner's word. |
 
+### T-018: One working branch; pull requests only with a GitHub runner; no tests on a plain push
+
+| | |
+|---|---|
+| **Decision** | Amends T-007. Every Claude conversation about a repository works on the same branch, `claude/work`; there is no branch per feature, requirement or conversation. Claude opens a pull request only if `.claude/project.md` says "Deployment by GitHub runner: `yes`"; the default is `no`, and the mentor changes it when the runner is set up (`SETUP.md` §4). Otherwise the push is the end: no pull request, and no message that none was opened. `ci.yml` runs on pull requests only. With a runner, T-007 applies unchanged: pull request, merge, version bump, deploy. The rules stand in `.claude/project.md`, "Branch and pull requests", and bind in both modes. |
+| **In plain words** | Claude always works in the same place and simply delivers. Pull requests appear only where merging one starts the automatic deployment. |
+| **Reasoning** | Owner decision, 2026-12-19. A test run after a push helps nobody when the push is the last step; the deploy runs the tests itself (`redeploy.sh`). A pull request without a deployment behind it is a click without effect, and so is the repeated remark that none was created. An explicit switch is needed because `deploy.yml` ships with every project and says nothing about a runner. |
+| **Rejected alternatives** | (A) Delete `ci.yml`: with a runner the owner decides by its green or red check whether to merge; (B) detect the runner from `deploy.yml` or the `DEPLOY_DIR` variable: the file is always there, and Claude often cannot read the variable; (C) a rule in `CLAUDE.md`: immutable and hash-verified |
+
+### T-019: Error classes are ruled out on record, after asking; the first is silent data loss through arbitrary caps
+
+| | |
+|---|---|
+| **Decision** | `.claude/error-classes.md` lists the kinds of mistakes that must not happen again. When Claude did something unasked and the user objects, Claude names the class and asks "Soll ich diese Fehlerklasse generell ausschließen?"; only a yes puts it on the list. EC-001 rules out caps on data that nobody asked for or that cut silently. `app/tests/limits.py` checks the Python code in `app/` for it, started by `conftest.py` at the beginning of every pytest session: a cap needs `# limit: D-NNN` or `REQ-NNN` (decided by the owner or mentor, or approved) or `# no loss: <reason>`, otherwise the session stops with exit code 1, and so does the deploy. In the `app-tests` container, where the repository root is not mounted, only the form of the reference is checked. The template's own cases are gone: `String(255)` and `VARCHAR(64)` in `database.py`, the "truncated copy" of prompts in `llm.md`. |
+| **In plain words** | If Claude does something you did not want, it asks whether to rule that out for good. The first such rule: no more invented limits that make data disappear unnoticed. |
+| **Reasoning** | Owner decision, 2026-12-19. A cap like `rows[:50]` passes every test with little data and fails in production without an error. A rule alone does not hold (T-016, T-017), so there is a check. The first version was a normal test; `--testmon`, which the deploy uses, skipped it after a change to the code it should check. |
+| **Rejected alternatives** | (A) A checklist line only: Claude believes its own caps are sensible; (B) a normal test: skipped by testmon in the deploy; (C) a ruff rule: ruff has none for slices or limits; (D) record classes without asking: Claude's guess would become the user's rule (T-017) |

@@ -22,9 +22,9 @@ logged and treated as a failed call, not guessed at.
 Table `llm_traces` (or equivalent) with: `ts_utc`, `call_type`, `model`
 (the model the response actually reports, not the configured one),
 `latency_ms`, `status` (`ok` / `failed` / `timeout`), token counts, a
-`request_id`, the user/tenant id, and a hash or truncated copy of prompt
-and response. Cost, latency and error rate are read from this table, never
-estimated.
+`request_id`, the user/tenant id, and the full prompt and response, or a
+hash of each if they must not be stored (never a truncated copy, EC-001).
+Cost, latency and error rate are read from this table, never estimated.
 
 ## 4. Untrusted input is data, not instructions
 

@@ -14,10 +14,32 @@
 
 **Mode:** `<owner | developer>`
 
+**Deployment by GitHub runner:** `no` (the mentor sets `yes` in `SETUP.md` §4)
+
 | Mode | Who develops | How a change is released | Rules |
 |------|--------------|--------------------------|-------|
-| `owner` | Claude. The owner defines requirements and never uses a terminal. | Claude opens a pull request; the owner merges it on GitHub; the server tests and deploys. | `collaboration.md` and `requirements.md` are binding |
-| `developer` | A developer, with Claude. | Developer's choice: PR merge on GitHub, or `./merge-to-main.sh` / `./redeploy.sh` in a terminal. | `collaboration.md` §2 and §6 are recommendations |
+| `owner` | Claude. The owner defines requirements and never uses a terminal. | With a runner: Claude opens a pull request, the owner merges it on GitHub, the server tests and deploys. Without: Claude pushes, the mentor releases with `./merge-to-main.sh` and `./redeploy.sh`. | `collaboration.md` and `requirements.md` are binding |
+| `developer` | A developer, with Claude. | `./merge-to-main.sh` / `./redeploy.sh` in a terminal; with a runner also by PR merge on GitHub. | `collaboration.md` §2 and §6 are recommendations |
+
+## Branch and pull requests
+
+Binding in both modes (T-018).
+
+- **One working branch: `claude/work`.** Every Claude conversation about this
+  repository uses it. No branch per feature, requirement or conversation.
+  ```bash
+  git fetch origin
+  git switch claude/work || git switch -c claude/work --no-track origin/main
+  git merge origin/main --no-edit
+  ```
+  Merge `origin/claude/work` as well if it is ahead. If the branch cannot be
+  checked out or pushed (another worktree holds it, the environment allows only
+  its own branch), say so and ask; do not create another one.
+- **A pull request only with a runner.** Claude opens one only if "Deployment
+  by GitHub runner" above says `yes`. `deploy.yml` proves nothing: it ships
+  with the template.
+- **Otherwise the push is the end.** No pull request, and no word about it:
+  do not announce that none was opened, do not offer one, do not ask.
 
 ## What this project is NOT
 
@@ -33,7 +55,7 @@ of built:
 
 | Role | Who | Responsibility |
 |------|-----|----------------|
-| **Owner** | <name> | Defines what the product does. Merges pull requests on GitHub. |
+| **Owner** | <name> | Defines what the product does. With a runner: merges pull requests on GitHub. |
 | **Mentor** | <name> | Reviews architecture and decisions, runs the server. Reachable via <channel>. |
 | **Claude** | — | Implements. Follows `CLAUDE.md`, this directory and `DECISIONS.md`. |
 
@@ -73,6 +95,7 @@ scripts/db-backup.sh    # pg_dump + retention, started by an Ofelia job (labels 
 |----------|------|
 | How do I turn an owner request into work? | `.claude/requirements.md` |
 | How do I talk to the owner, what do I ask before doing? | `.claude/collaboration.md` |
+| Which mistakes are ruled out for good, and how does a new one get on the list? | `.claude/error-classes.md` |
 | Where does new code go, what must never be mixed? | `.claude/architecture.md` |
 | What does the owner call things, what does the code call them? | `.claude/glossary.md` |
 | Why is the template built this way? | `.claude/template-decisions.md` |

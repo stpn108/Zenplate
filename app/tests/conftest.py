@@ -14,9 +14,23 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 
 import database
+from tests.limits import check_app
 
 # Register pytest-asyncio plugin
 pytest_plugins = ['pytest_asyncio']
+
+
+def pytest_sessionstart(session):
+    """EC-001: no session runs on code with an unexplained cap (see limits.py)."""
+    if hasattr(session.config, "workerinput"):  # pytest-xdist worker: already checked
+        return
+    found = check_app()
+    if found:
+        pytest.exit(
+            "EC-001: numbers that cut data off without an explanation. Remove the cap, "
+            "or explain it as described in .claude/error-classes.md:\n" + "\n".join(found),
+            returncode=1,
+        )
 
 
 @pytest.fixture

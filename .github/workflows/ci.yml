@@ -1,11 +1,10 @@
 name: Tests
 
-# Fast feedback on every branch push and pull request. This is NOT the deploy
+# Feedback on pull requests, which exist only in projects that deploy through a
+# GitHub runner (T-018). A push alone starts nothing. This is NOT the deploy
 # gate: the deploy pipeline (deploy.yml) re-runs the suite on the server.
 
 on:
-  push:
-    branches-ignore: [main]
   pull_request:
 
 jobs:

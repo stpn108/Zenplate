@@ -29,8 +29,12 @@ docker-compose.yml
 
 ## Deploy flow
 
+With a GitHub runner (`project.md`, "Deployment by GitHub runner": `yes`).
+Without one there is no pull request: Claude pushes the working branch, then
+`./merge-to-main.sh` and `./redeploy.sh` in a terminal.
+
 ```
-Claude:          feature branch → push → pull request
+Claude:          working branch → push → pull request
 GitHub Actions:  "Tests" (ci.yml) on the PR: green or red next to the Merge button
 Owner:           reads "What changes for users", presses Merge on GitHub
 GitHub Actions:  "Auto-bump version" (VERSION += 0.1) on main
@@ -53,11 +57,12 @@ GitHub Actions:  comment on the merged PR: ✅ Deployed vX.Y / ❌ failed + log 
   run, not the Merge button. Full setup: `SETUP.md`.
 - `./redeploy.sh` is the only deploy path, manual or automated. Both behave
   identically. `./merge-to-main.sh` is the terminal alternative to the
-  Merge button, for `developer` mode.
-- `ci.yml` (GitHub-hosted, SQLite) is feedback on the PR; the gate is the
-  server run inside `redeploy.sh`.
+  Merge button.
+- `ci.yml` (GitHub-hosted, SQLite) runs on pull requests only, never on a
+  plain push (T-018). It is feedback; the gate is the server run inside
+  `redeploy.sh`.
 
-## Self-hosted runner setup (once per project)
+## Self-hosted runner setup (once per project that deploys automatically)
 
 1. On the server, as the deploy user (the one owning the checkout and
    `volumes/`), install a GitHub Actions runner in its own directory
@@ -77,7 +82,7 @@ GitHub Actions:  comment on the merged PR: ✅ Deployed vX.Y / ❌ failed + log 
 | Script | Purpose |
 |--------|---------|
 | `redeploy.sh` | Tests → build → deploy → verify. Aborts on first failure. From a terminal it runs detached, log in `redeploy.log` (T-011); refuses shell overrides of `.env` (T-012); `--no-cache` rebuilds the images without the build cache (T-013) |
-| `merge-to-main.sh` | Terminal alternative to the Merge button (`developer` mode); never leaves a half merge (T-010) |
+| `merge-to-main.sh` | Terminal alternative to the Merge button; never leaves a half merge (T-010) |
 | `scripts/test_deploy_scripts.py` | Tests for both scripts. Run on the host, not in a container: `python3 scripts/test_deploy_scripts.py` |
 | `version.sh` | Repo version vs. running container |
 | `scripts/db-backup.sh` | pg_dump + retention, run by the Ofelia job defined by labels on `db` (T-015) |

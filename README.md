@@ -23,6 +23,7 @@ requirements/           # One file per requirement (REQ-NNN-<slug>.md), TEMPLATE
 ├── project.md         # What the project is, what it is NOT, collaboration mode, people, doc map
 ├── template-decisions.md # Why the template is built this way (T-001..T-008)
 ├── collaboration.md   # How Claude works with a non-technical owner
+├── error-classes.md   # Mistakes ruled out for good, and how a new one gets on the list
 ├── requirements.md    # Requirement lifecycle: draft → approved → implemented
 ├── architecture.md    # Layers, where code goes, single source of truth, forbidden
 ├── glossary.md        # Owner's terms ↔ code names
@@ -50,7 +51,7 @@ app/                    # Main code
 └── Dockerfile         # COPY *.py — no per-file lines
 scripts/db-backup.sh    # pg_dump + retention, started by an Ofelia job (labels on db)
 .github/workflows/
-├── ci.yml             # Tests on every non-main push and PR (feedback)
+├── ci.yml             # Tests on pull requests (feedback), never on a plain push
 ├── deploy.yml         # Self-hosted runner: pull main, ./redeploy.sh (the gate)
 └── version-bump.yml   # Minor bump on every merge to main
 ```
@@ -68,11 +69,12 @@ scripts/db-backup.sh    # pg_dump + retention, started by an Ofelia job (labels 
    mode), and fills `project.md`, `glossary.md` and the first requirement.
    It also replaces this README and the names in `.env.example` with the
    project's own (T-016).
-3. Mentor, once per project: server checkout, `.env`, runner, branch
-   rules. Step by step in `SETUP.md`.
+3. Mentor, once per project: server checkout, `.env`, branch rules, and the
+   runner if the project deploys automatically. Step by step in `SETUP.md`.
 4. From then on, in `owner` mode: owner describes, Claude writes a
-   requirement and reads it back, owner confirms, Claude implements on a
-   branch and opens a pull request, owner presses Merge on GitHub, the
+   requirement and reads it back, owner confirms, Claude implements and
+   pushes to the one working branch `claude/work`. With a runner, Claude
+   also opens a pull request, the owner presses Merge on GitHub, and the
    server tests and deploys. The owner never opens a terminal.
 
 ---
@@ -88,14 +90,14 @@ See `.env.example`. Required: `POSTGRES_DB`, `POSTGRES_USER`,
 
 ## Deployment
 
-### Automatic (owner mode)
+### Automatic (projects with a GitHub runner)
 
 Merge the pull request on GitHub. GitHub Actions bumps the version, then
 the self-hosted runner on the server runs `./redeploy.sh`: tests in the
 real test container, build, restart, health and version verification.
 Red = nothing deployed. Details and owner instructions: `.claude/operations.md`.
 
-### Manual (developer mode, or hotfix by the mentor)
+### Manual (no runner, or hotfix by the mentor)
 
 ```bash
 ./merge-to-main.sh                 # branch → main from the terminal

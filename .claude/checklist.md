@@ -20,6 +20,7 @@ Before reporting any task as done, verify:
 - [ ] Time-based logic? → `utils.local_today()` / `utils.now_utc()`, NOT `datetime.now()`
 - [ ] Domain number computed? → in exactly one function
 - [ ] Feature with data? → which table logs it, `created_at` present?
+- [ ] Any number that caps data (slice, `limit`, `max_…`, first page only)? → asked for and reported, or removed (EC-001)
 - [ ] Secrets? → environment variable, NEVER in code or git
 
 **Verification**
@@ -30,6 +31,7 @@ Before reporting any task as done, verify:
 **Communication**
 - [ ] `README.md` or `.env.example` still describe Zenplate instead of the project? → onboarding skill §3 (T-016)
 - [ ] User-visible change? → entry in `RELEASE_NOTES.md` (see `.claude/release-notes.md`)
-- [ ] Pull request opened with the template; `Tests` check green; never ask the owner to merge red
+- [ ] Working branch pushed (`.claude/project.md`). Only with a GitHub runner: pull request opened with the template, `Tests` check green
 - [ ] Requirement set to `IMPLEMENTED` with version and tests (after merge)
-- [ ] Owner report: what changed for you / what is open / what I need (incl. PR link)
+- [ ] User objected to something Claude did unasked? → name the class and ask whether to rule it out for good (`.claude/error-classes.md`)
+- [ ] Owner report: what changed for you / what is open / what I need

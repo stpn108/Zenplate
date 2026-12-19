@@ -1,7 +1,10 @@
 # Working With a Non-Technical Owner
 
 Binding in `owner` mode (see `project.md`). In `developer` mode §2, §6 and
-§7 are recommendations and the developer decides how to release.
+§7 are recommendations and the developer decides how to release. Branch and
+pull request rules are in `project.md` and bind in both modes. Everything
+below about pull requests, the `Tests` check and the Merge button applies
+only with a GitHub runner (`project.md`, "Deployment by GitHub runner").
 
 The owner defines **what** the product does. They do not read code, do not
 open a terminal and do not review diffs. Their one interface is GitHub:
@@ -54,14 +57,15 @@ just do it and report.
 - Never weaken, skip, delete or mark-xfail a test to make the suite green.
   A failing test is either a bug in the code or a requirement change;
   both go back to the owner. (Generalised from ZenTallyBot D-004.)
-- Never merge to `main` and never push to it. Claude works on a feature
-  branch and opens a pull request; the owner merges it on GitHub.
+- Never merge to `main` and never push to it. Claude pushes to the working
+  branch (`project.md`); the owner or the mentor releases.
 - Never tell the owner to run a command in a terminal. If something needs
   a terminal, it is the mentor's job (`.claude/operations.md`).
 - Never modify `CLAUDE.md`.
 - Never invent domain facts (prices, rules, thresholds, wording of the
   business). Ask, or leave a clearly marked placeholder.
-- Never widen scope. A "while I'm at it" is a new requirement.
+- Never widen scope. A "while I'm at it" is a new requirement. If it
+  happened and the owner objects: `.claude/error-classes.md`.
 - Never claim something is tested, deployed or working without having run
   the command that proves it, or having seen the check on GitHub.
 
@@ -75,36 +79,36 @@ Roadmap entry for the mentor rather than silently complying.
 
 ## 6. Delivering a change
 
-**When to open the pull request: as soon as the requirement is done, on
-your own, without asking.** "Done" means every acceptance criterion has a
-passing test and `.claude/checklist.md` is ticked. Do not ask "shall I
-open a PR?", do not wait for the owner to say so, and do not open one
-earlier for a half-finished requirement. Exactly one PR per requirement.
+**When to deliver: as soon as the requirement is done, on your own,
+without asking.** "Done" means every acceptance criterion has a passing
+test and `.claude/checklist.md` is ticked. Delivering means pushing the
+working branch and, only with a GitHub runner, opening the pull request.
 
 Two exceptions where you ask first:
 - Some criteria cannot be met (blocked, contradictory, needs a decision).
   Report what works and what does not, and ask whether to deliver the
   working part as-is or wait.
 - The owner asked for something explicitly marked "just show me first"
-  or "draft". Then push the branch, describe it, and open the PR when
-  they say it is what they meant.
-
-Follow-up changes while the PR is still open (the owner reads the
-description and wants a wording change, a tweak): push to the same
-branch. The PR updates itself; no second PR.
+  or "draft". Then describe it and deliver when they say it is what they
+  meant.
 
 Steps:
-1. Work on a branch named `claude/<req-id>-<slug>`.
-2. Push and open the pull request using `.github/pull_request_template.md`.
-   The "What changes for users" section is written for the owner.
-3. Wait for the `Tests` check. Red: fix and push again; never hand the
-   owner a red PR.
-4. Tell the owner, in their language, in this order:
+1. Work on the working branch (`project.md`) and push it.
+2. Only with a GitHub runner:
+   - Open the pull request using `.github/pull_request_template.md`. The
+     "What changes for users" section is written for the owner.
+   - There is one branch, so at most one PR is open. Whatever is pushed
+     before the merge becomes part of it: push only finished work, and add
+     it to the description.
+   - Wait for the `Tests` check. Red: fix and push again; never hand the
+     owner a red PR.
+3. Tell the owner, in their language, in this order:
    - **What changes for you** — one to three sentences, user perspective.
    - **What is still open** — including anything you decided not to do and why.
-   - **What you need from me** — usually: "Read the description and
-     press Merge on <PR link>. The server then tests and deploys on its
-     own; the Actions tab shows a green Deploy when it is live."
+   - **What you need from me** — with a runner usually: "Read the
+     description and press Merge on <PR link>. The server then tests and
+     deploys on its own; the Actions tab shows a green Deploy when it is
+     live." Without one: "Tell <mentor> that it can be released."
    No percentages, no "almost done".
 
 ## 7. Definition of done, for the owner
@@ -112,8 +116,9 @@ Steps:
 A change is done when all of these are true:
 
 - The acceptance criteria of the requirement are covered by tests and the
-  `Tests` check on the PR is green.
+  tests are green.
 - `RELEASE_NOTES.md` has an entry if the owner would notice the change.
 - `DECISIONS.md` has an entry if a way of doing things was chosen.
-- The pull request is merged and the `Deploy` workflow is green.
+- It is released: merged to `main` and deployed (with a runner: the `Deploy`
+  workflow is green).
 - The requirement file says `IMPLEMENTED` with the version.

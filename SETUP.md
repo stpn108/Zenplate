@@ -118,6 +118,10 @@ the server share that user.
 
 ## 3. Runner (one per project, on the same server)
 
+Only for projects that deploy automatically. Otherwise skip §3 and §4: Claude
+then only pushes the working branch, and you release with
+`./merge-to-main.sh` and `./redeploy.sh`.
+
 A self-hosted runner is registered to **one repository**. Personal
 accounts have no organization-level runners, so every project gets its
 own runner directory and service. A runner only ever receives jobs from
@@ -151,9 +155,10 @@ directory between two repositories.
 
 ## 4. Verify the pipeline
 
-1. On any machine with the repository: create a branch, change one line in
-   `RELEASE_NOTES.md`, push, open a pull request. The **Tests** check
-   appears on the PR.
+1. On any machine with the repository: create a branch, set "Deployment by
+   GitHub runner" in `.claude/project.md` to `yes` (from then on Claude opens
+   pull requests), push, open a pull request. The **Tests** check appears on
+   the PR.
 2. Merge the PR on GitHub.
 3. Actions tab: **Auto-bump version** runs, then **Deploy** runs on the
    runner. A minute later the merged PR gets a **✅ Deployed vX.Y**
@@ -175,10 +180,11 @@ old version is still running.
 2. `project.md` carries an "ONBOARDING NOT DONE" banner, so Claude starts
    the `onboarding` interview on its own: what the project is, who
    builds it (sets mode `owner`), what it is not, the owner's vocabulary,
-   the first requirement. Claude opens a pull request "Project
-   onboarding"; the owner merges it. That first merge also exercises the
-   pipeline once more.
-3. Tell the owner the four things they ever do:
+   the first requirement. With a runner, Claude opens a pull request
+   "Project onboarding"; the owner merges it. That first merge also
+   exercises the pipeline once more.
+3. Tell the owner the four things they ever do (the last two only with a
+   runner):
    - Describe what they want, in their own words.
    - Read Claude's plain-language read-back and say yes or no.
    - Open the pull request Claude sends, read "What changes for users",
