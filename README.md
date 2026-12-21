@@ -23,7 +23,7 @@ requirements/           # One file per requirement (REQ-NNN-<slug>.md), TEMPLATE
 ├── project.md         # What the project is, what it is NOT, collaboration mode, people, doc map
 ├── template-decisions.md # Why the template is built this way (T-001..T-008)
 ├── collaboration.md   # How Claude works with a non-technical owner
-├── error-classes.md   # Mistakes ruled out for good, and how a new one gets on the list
+├── error-classes.md   # Mistakes ruled out for good (procedure: CLAUDE.md Rule 15)
 ├── requirements.md    # Requirement lifecycle: draft → approved → implemented
 ├── architecture.md    # Layers, where code goes, single source of truth, forbidden
 ├── glossary.md        # Owner's terms ↔ code names

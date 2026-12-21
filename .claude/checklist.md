@@ -6,7 +6,7 @@ Before reporting any task as done, verify:
 - [ ] Behaviour change? → `requirements/REQ-NNN-*.md` exists and is `APPROVED`
 - [ ] Stayed inside that requirement? Anything extra → Roadmap or new requirement
 - [ ] New domain term? → `.claude/glossary.md` updated first
-- [ ] Architecture/design decision? → `DECISIONS.md`, immediately; FINAL only with the owner's or mentor's words, otherwise TENTATIVE (T-017)
+- [ ] Architecture/design decision? → `DECISIONS.md`, immediately; FINAL only with the owner's or mentor's words, otherwise TENTATIVE (`CLAUDE.md` Rule 3)
 - [ ] Touches a `FINAL` decision or `architecture.md` rule? → stop, escalate
 
 **Code**
@@ -21,7 +21,7 @@ Before reporting any task as done, verify:
 - [ ] Scheduled job? → function in `jobs.py` + Ofelia labels on the service; no scheduler in the app, no Ofelia container (T-020)
 - [ ] Domain number computed? → in exactly one function
 - [ ] Feature with data? → which table logs it, `created_at` present?
-- [ ] Any number that caps data (slice, `limit`, `max_…`, first page only)? → asked for and reported, or removed (EC-001)
+- [ ] Any number that caps data (slice, `limit`, `max_…`, first page only)? → asked for and reported, or removed (`CLAUDE.md` Rule 14)
 - [ ] Secrets? → environment variable, NEVER in code or git
 
 **Verification**
@@ -34,5 +34,5 @@ Before reporting any task as done, verify:
 - [ ] User-visible change? → entry in `RELEASE_NOTES.md` (see `.claude/release-notes.md`)
 - [ ] Working branch pushed (`.claude/project.md`). Only with a GitHub runner: pull request opened with the template, `Tests` check green
 - [ ] Requirement set to `IMPLEMENTED` with version and tests (after merge)
-- [ ] User objected to something Claude did unasked? → name the class and ask whether to rule it out for good (`.claude/error-classes.md`)
+- [ ] User objected to something Claude did unasked? → name the class and ask whether to rule it out for good (`CLAUDE.md` Rule 15)
 - [ ] Owner report: what changed for you / what is open / what I need

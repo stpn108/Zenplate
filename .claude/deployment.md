@@ -127,8 +127,8 @@ labels go on the service it runs in, as the backup job on `db` shows:
 
 - Ports are bound to `127.0.0.1` only. Anything reachable from outside goes
   through a reverse proxy on the host with TLS.
-- **Every HTTP endpoint is treated as publicly reachable**, even when only
-  a proxy should forward to it. Authenticate and validate accordingly.
+- Every HTTP endpoint counts as publicly reachable, even behind the proxy
+  (`CLAUDE.md` Rule 6).
 - Secrets only in `.env` (never committed) or the platform's secret store.
 - Deployment configuration (`docker-compose.yml`, `.github/`, scripts)
   changes need explicit approval (`CLAUDE.md` Rule 11).

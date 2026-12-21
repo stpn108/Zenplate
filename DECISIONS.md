@@ -15,7 +15,7 @@ Referenced from `CLAUDE.md` — Claude Code must know and maintain this log.
 - **Who may set FINAL**: only the owner or the mentor. A choice Claude makes
   on its own is TENTATIVE until one of them confirms it; the confirmation
   goes into **Decided by**, in their words. This includes restrictions such
-  as "no JavaScript" or "no library X" (T-017, checked by
+  as "no JavaScript" or "no library X" (`CLAUDE.md` Rule 3, T-017, checked by
   `app/tests/test_decision_log.py`).
 - **Superseding**: never edit a FINAL decision's content. Add a new one and
   set the old one's status to `SUPERSEDED by D-NNN`.

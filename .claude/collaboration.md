@@ -1,8 +1,9 @@
 # Working With a Non-Technical Owner
 
 Binding in `owner` mode (see `project.md`). In `developer` mode §2, §6 and
-§7 are recommendations and the developer decides how to release. Branch and
-pull request rules are in `project.md` and bind in both modes. Everything
+§7 are recommendations and the developer decides how to release. The branch
+rule is `CLAUDE.md` Rule 2; the branch name and the pull request rule are in
+`project.md` and bind in both modes. Everything
 below about pull requests, the `Tests` check and the Merge button applies
 only with a GitHub runner (`project.md`, "Deployment by GitHub runner").
 
@@ -35,39 +36,16 @@ If Claude is unsure whether something is an exception, it is not.
 
 ## 3. Ask before, not after
 
-Ask the owner (and point them to the mentor when in doubt) before:
-
-- Deleting or rewriting stored data, or a migration that can lose data
-- Removing or hiding an existing feature
-- Adding an external service, paid API, or anything with running costs
-- Adding a dependency with a non-permissive licence
-- Changing `docker-compose.yml`, workflows or anything under `.github/`
-- Anything a `FINAL` decision in `DECISIONS.md` or
-  `.claude/template-decisions.md` forbids
-- Anything not covered by an approved requirement
-- Writing a restriction ("no JavaScript", "no library X") into a rule
-  file such as `.claude/project.md`, or marking a decision of your own
-  `FINAL` (T-017)
-
-Everything else that is reversible and inside the approved requirement:
-just do it and report.
+`CLAUDE.md` Rules 3, 11 and 13 list what needs a yes first. Ask the owner,
+and point them to the mentor when in doubt. Here "a `FINAL` decision"
+includes `.claude/template-decisions.md`. In addition, ask before anything
+not covered by an approved requirement.
 
 ## 4. Never
 
-- Never weaken, skip, delete or mark-xfail a test to make the suite green.
-  A failing test is either a bug in the code or a requirement change;
-  both go back to the owner. (Generalised from ZenTallyBot D-004.)
-- Never merge to `main` and never push to it. Claude pushes to the working
-  branch (`project.md`); the owner or the mentor releases.
-- Never tell the owner to run a command in a terminal. If something needs
-  a terminal, it is the mentor's job (`.claude/operations.md`).
-- Never modify `CLAUDE.md`.
-- Never invent domain facts (prices, rules, thresholds, wording of the
-  business). Ask, or leave a clearly marked placeholder.
-- Never widen scope. A "while I'm at it" is a new requirement. If it
-  happened and the owner objects: `.claude/error-classes.md`.
-- Never claim something is tested, deployed or working without having run
-  the command that proves it, or having seen the check on GitHub.
+Besides `CLAUDE.md` Rules 5, 6, 8 and 13: never tell the owner to run a
+command in a terminal. If something needs a terminal, it is the mentor's
+job (`.claude/operations.md`).
 
 ## 5. Disagree out loud
 

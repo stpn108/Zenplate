@@ -28,7 +28,7 @@
    transaction and an advisory lock; a crash mid-way leaves the database
    untouched and nothing is recorded in `schema_migrations`.
 6. **Data-changing migrations** (UPDATE/DELETE) need owner approval first
-   (`.claude/collaboration.md` §3) and a test with representative rows.
+   (`CLAUDE.md` Rule 13) and a test with representative rows.
 
 ## How the runner works
 
