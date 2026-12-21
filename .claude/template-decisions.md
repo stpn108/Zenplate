@@ -150,7 +150,7 @@ that supersedes it and involve the mentor.
 | **Reasoning** | Owner decision after fieldnotes.care: weeks after onboarding the README still introduced the template, and `.env.example` still suggested `COMPOSE_PROJECT_NAME=zenplate`, which collides with other projects' Ofelia backup jobs on the same host (T-015). A checklist item alone did not catch it; the test does, on the first pull request after onboarding. |
 | **Rejected alternatives** | (A) A rule in `CLAUDE.md` — immutable and hash-verified; (B) a reminder in `SETUP.md` only — the mentor reads it once, Claude does the onboarding; (C) a separate README for the template — GitHub shows the root README of a template repository, so the template needs its own. |
 
-### T-017: Only the owner or the mentor makes a decision FINAL
+### T-017: Only the owner or the mentor makes a decision FINAL (amended by T-024)
 
 | | |
 |---|---|
@@ -159,7 +159,7 @@ that supersedes it and involve the mentor.
 | **Reasoning** | Owner decision after fieldnotes.care (2026-12-16): "Wie zur Hölle kommst du darauf, dass ich kein JavaScript verwenden will?" That was the third project with a "no JavaScript" rule nobody asked for. In fieldnotes.care Claude wrote it as `FINAL` into D-001 and `project.md`; in denniswinter.de a Claude session put it into `CLAUDE.md`. Every later session read it as the owner's rule and followed it. A rule only Claude wrote has to look different from one the owner gave. |
 | **Rejected alternatives** | (A) A rule in `CLAUDE.md` — immutable and hash-verified; (B) a checklist line only — the "no JavaScript" rule passed every checklist, because Claude believed it; (C) banning restrictions outright — some are right, they just need the owner's word. |
 
-### T-018: One working branch; pull requests only with a GitHub runner; no tests on a plain push
+### T-018: One working branch; pull requests only with a GitHub runner; no tests on a plain push (amended by T-024)
 
 | | |
 |---|---|
@@ -168,7 +168,7 @@ that supersedes it and involve the mentor.
 | **Reasoning** | Owner decision, 2026-12-19. A test run after a push helps nobody when the push is the last step; the deploy runs the tests itself (`redeploy.sh`). A pull request without a deployment behind it is a click without effect, and so is the repeated remark that none was created. An explicit switch is needed because `deploy.yml` ships with every project and says nothing about a runner. |
 | **Rejected alternatives** | (A) Delete `ci.yml`: with a runner the owner decides by its green or red check whether to merge; (B) detect the runner from `deploy.yml` or the `DEPLOY_DIR` variable: the file is always there, and Claude often cannot read the variable; (C) a rule in `CLAUDE.md`: immutable and hash-verified |
 
-### T-019: Error classes are ruled out on record, after asking; the first is silent data loss through arbitrary caps
+### T-019: Error classes are ruled out on record, after asking; the first is silent data loss through arbitrary caps (amended by T-024)
 
 | | |
 |---|---|
@@ -212,3 +212,12 @@ that supersedes it and involve the mentor.
 | **In plain words** | A forgotten setting stops the deploy while the app is still running. Passwords, keys and database dumps do not end up on GitHub by accident. |
 | **Reasoning** | Docker Compose only warns about a missing variable, exits with 0 and continues with an empty value (checked with v2.24.3), so the running app was replaced by one without its database. The app runs as a normal user and needs no capability. The password stays a warning because an existing database keeps its old password until it is changed there as well. |
 | **Rejected alternatives** | (A) Relying on the exit code of `docker compose config`: misses the missing variable; (B) `${VAR:?}` in `docker-compose.yml`: has to be remembered for every new variable; (C) a read-only file system: depends on what a project writes |
+
+### T-024: Claude's own working rules stand in `CLAUDE.md`; `.claude/` holds stack, setup and mode
+
+| | |
+|---|---|
+| **Decision** | Amends T-017, T-018 and T-019. Rules about Claude's own behaviour that hold in every project, whatever its stack and collaboration mode, stand in `CLAUDE.md`: one working branch, no feature branches (Rule 2, from T-018); FINAL only with the user's words, no restriction without them (Rule 3, from T-017); no widened scope (Rule 5); no pushing or merging to `main` (Rule 6); no test weakened to get green, no claim without the command that proves it (Rule 8); ask first before data loss, removing a feature, running costs or a non-permissive licence, and never invent domain facts (Rule 13); no silent data loss (Rule 14, EC-001); the error-class procedure (Rule 15, from T-019). Two generic security rules join Rule 6: application containers drop all capabilities (from T-023), every HTTP endpoint counts as public. Two `CLAUDE.md` rules that contradicted template decisions are corrected: Rule 6 no longer asks for feature branches (T-018), Rule 11 describes `COPY *.py` instead of a `COPY` line per file (T-001). Rule numbers 0–12 are unchanged, so every `Rule N` reference stays valid. `.claude/` keeps what depends on the stack, the setup or the mode and points to the rules instead of repeating them: the branch name and the pull request switch (`project.md`), the error-class list, its format and its check (`error-classes.md`), the owner-mode additions (`collaboration.md`). Claude still never changes `CLAUDE.md` (Rule 0): a rule Claude adds goes into `.claude/`. |
+| **In plain words** | The rules that keep Claude careful and honest now stand in the protected file, where no Claude session can soften them. The other files describe this project's setup and point to those rules. |
+| **Reasoning** | Owner decision, 2026-12-21: "Erstelle eine saubere, gute CLAUDE.md auf einem Branch, räume die Regeln in .claude auf", together with "Keine Feature-Branches" and "COPY *.py is the way". The two security rules in Rule 6 were Claude's proposal; the owner confirmed them on 2026-12-21: "Regeln bleiben". The rejection of "a rule in `CLAUDE.md`" in T-016 to T-018 stands: Claude does not change `CLAUDE.md`. Only the owner moves a rule there, as here: Claude drafted the file on the owner's instruction, the owner merges it and updates the hash check. A rule that restrains Claude belongs where Claude cannot edit it: in fieldnotes.care a session wrote an invented restriction into `project.md`, and every later session followed it (T-017). Several of these rules stood in up to three files (`testing.md`, `collaboration.md`, `checklist.md`), and copies drift. |
+| **Rejected alternatives** | (A) Keep them in `.claude/`: the rules against self-made rules would stay editable by the one they restrain; (B) renumber `CLAUDE.md` by topic: breaks every `Rule N` reference in this and in derived repositories; (C) move the stack rules as well (migrations, dates, Ofelia): they differ per project and would make `CLAUDE.md` change with every template decision. |

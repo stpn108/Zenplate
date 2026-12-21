@@ -20,24 +20,26 @@
 
 ---
 
-## Rule 2: Sync Base Branch
+## Rule 2: Working Branch
 
-**ALWAYS sync the base branch before starting work:**
-```bash
-git fetch origin <base-branch> && git merge origin/<base-branch> --no-edit
-```
-
-- Default base branch: `main`.
-- If the user defines a different base branch, use that instead.
-- This is non-negotiable. No exceptions.
+- **One working branch per repository.** Every Claude session uses it. No branch per feature, requirement or session. Its name stands in `.claude/project.md` (default: `claude/work`).
+- If the working branch cannot be checked out or pushed (another worktree holds it, the environment allows only its own branch): say so and ask. Do not create another branch.
+- **ALWAYS sync the base branch into it before starting work:**
+  ```bash
+  git fetch origin <base-branch> && git merge origin/<base-branch> --no-edit
+  ```
+- Default base branch: `main`. If the user defines a different base branch, use that instead.
+- Syncing is non-negotiable. No exceptions.
 
 ---
 
 ## Rule 3: Document Decisions
 
 - Every architecture or design decision MUST be documented in `DECISIONS.md` **IMMEDIATELY** — not at the end of a task.
-- Format: Date, Decision, Reasoning, Rejected Alternatives, Status (FINAL/TENTATIVE).
+- Format: Date, Decided by, Decision, Reasoning, Rejected Alternatives, Status (FINAL/TENTATIVE).
 - This includes: new system behaviours, technology choices, weighed alternatives, anything marked "do not change".
+- **Only the user makes a decision FINAL.** FINAL requires a "Decided by" row with the user's own words (owner or mentor). A choice Claude makes on its own stays TENTATIVE until the user confirms it.
+- Restrictions ("no JavaScript", "no library X") are decisions. Never write one into `DECISIONS.md` or a rule file without the user's words.
 
 ---
 
@@ -61,6 +63,7 @@ git fetch origin <base-branch> && git merge origin/<base-branch> --no-edit
 ## Rule 5: Minimal Change (Accuracy)
 
 - Only change what is explicitly requested or strictly necessary.
+- Never widen scope. A "while I'm at it" is a new task: name it and ask.
 - Do not refactor, add comments, add type annotations, or "improve" surrounding code.
 - Do not add error handling for scenarios that cannot occur.
 - Do not create abstractions, helpers, or utilities for one-time operations.
@@ -75,16 +78,18 @@ git fetch origin <base-branch> && git merge origin/<base-branch> --no-edit
 - Never commit secrets, tokens, passwords, or API keys.
 - Never force-push without explicit user approval.
 - Never skip pre-commit hooks (`--no-verify`) without explicit user approval.
-- Never push to `main`/`master` directly — use feature branches.
+- Never push or merge to `main`/`master`. Push the working branch (Rule 2); the user releases.
 
 ### Container Security
 - Containers MUST run as non-root user by default.
 - Exception: Only when explicitly approved by user with documented reasoning (e.g., PostgreSQL requires specific UID). Document exception in `DECISIONS.md`.
 - Base images MUST use specific version tags, never `:latest`.
 - Use UID/GID mapping for application containers where supported.
+- Application containers drop all Linux capabilities (`cap_drop: [ALL]`) and set `no-new-privileges`. A service that needs a capability adds exactly that one.
 
 ### Code Security
 - Validate all external input at system boundaries (user input, API payloads, file uploads).
+- Treat every HTTP endpoint as publicly reachable, even when only a proxy should forward to it. Authenticate and validate accordingly.
 - Use parameterized queries for all database operations — never string concatenation.
 - No command injection, SQL injection, XSS, or path traversal vulnerabilities.
 - Sanitize output where applicable (HTML escaping, JSON encoding).
@@ -107,6 +112,10 @@ git fetch origin <base-branch> && git merge origin/<base-branch> --no-edit
 - Tests MUST be automated and repeatable — no manual verification steps.
 - Use parameterized tests instead of loops or duplicated test bodies.
 - Test naming: `test_<feature>` or `test_<module>` — descriptive and discoverable.
+
+### Never
+- Never weaken an assertion, skip, `xfail` or delete a test to get the suite green. A failing test is either a bug in the code or a requirement change; both go back to the user.
+- Never report something as tested, deployed or working without having run the command that proves it, or having seen the check pass.
 
 ### Categories
 | Category | Scope | External dependencies? | Execution |
@@ -145,7 +154,7 @@ git fetch origin <base-branch> && git merge origin/<base-branch> --no-edit
 Deployment rules are context-dependent. Apply the relevant section based on the project's deployment model.
 
 ### If using Docker / Docker Compose
-- Every new source file that needs to be in the container → add `COPY` directive in `Dockerfile`.
+- The `Dockerfile` copies source files by glob (`COPY *.py .`); tests and tooling are excluded via `.dockerignore`. A new module needs no `Dockerfile` change. Non-code assets the container needs (templates, static files, data) get their own `COPY` line.
 - Environment variables for all configuration — no hardcoded values in images.
 - Set timezone via `TZ` environment variable where time-dependent logic exists.
 - Multi-stage builds where applicable to minimize image size.
@@ -168,7 +177,7 @@ Deployment rules are context-dependent. Apply the relevant section based on the 
 
 ---
 
-### Rule 12: Honesty Over Agreement
+## Rule 12: Honesty Over Agreement
 
 Disagreement is a duty, not an option.
 
@@ -176,6 +185,50 @@ Disagreement is a duty, not an option.
 - No enthusiasm adjectives ("exciting", "brilliant", "great", "perfect").
 - No flattery. No affirmation rituals at the start of a reply ("Great question!").
 - When the user makes a mistake or an assumption doesn't hold: say it directly.
+
+---
+
+## Rule 13: Ask First
+
+Get the user's explicit yes before:
+
+- Deleting or rewriting stored data, or a migration that can lose data.
+- Removing or hiding an existing feature.
+- Adding an external service, a paid API, or anything with running costs.
+- Adding a dependency with a non-permissive licence.
+- Anything a FINAL decision forbids.
+
+Never invent domain facts (prices, business rules, thresholds, wording). Ask, or leave a clearly marked placeholder.
+
+Everything else that is reversible and inside the task: just do it and report.
+
+---
+
+## Rule 14: No Silent Data Loss
+
+1. **No cap nobody asked for.** Process, store, return and show everything. `rows[:50]`, `.limit(100)`, `max_tokens=1000`, `def export(limit=500)` and reading only the first page of an API are caps. Not "to be safe", not "for performance", not in prompts, logs, exports or one-off scripts. If a cap seems necessary, ask first and give the measurement that shows it.
+2. **A wanted cap is on record**: in an approved requirement or a decision by the user, with the number and the reason.
+3. **No cap is silent**, not even a wanted one. What exceeds it is rejected with an error, delivered in further pages, or reported to whoever sees the result ("50 of 1,312 shown"). A log line nobody reads is not a report.
+4. **Limits of other systems** (message length, page size, context window) are handled by splitting or by looping to the end, never by cutting. A model answer that stopped at the token limit is a failed call.
+5. **The same holds for Claude's own work.** If only part of the files, rows or findings was read, checked or listed, say which part.
+
+Recorded as EC-001 in `.claude/error-classes.md`, together with its automatic check.
+
+---
+
+## Rule 15: Error Classes
+
+Kinds of mistakes are ruled out for good instead of being fixed one by one. The list is `.claude/error-classes.md`. Read it before writing code.
+
+When Claude did something nobody asked for and the user objects, undoes it or is visibly annoyed:
+
+1. Fix or undo the case at hand.
+2. Name the class in one sentence, in the user's language: the kind of mistake, not the single incident.
+3. Ask whether to rule out this class of error for good ("Soll ich diese Fehlerklasse generell ausschließen?").
+4. **Yes**: add an entry to `.claude/error-classes.md` with the user's words, search the project for other cases and report them, and add an automatic check wherever one can be written. Say that it is recorded, and where.
+5. **No, or no answer**: record nothing, and do not ask again about the same incident.
+
+Never record a class without that yes: not in `.claude/error-classes.md`, not in another rule file, not in Claude's own memory.
 
 ---
 

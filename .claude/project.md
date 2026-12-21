@@ -23,18 +23,15 @@
 
 ## Branch and pull requests
 
-Binding in both modes (T-018).
+Binding in both modes (T-018). The rule is `CLAUDE.md` Rule 2.
 
-- **One working branch: `claude/work`.** Every Claude conversation about this
-  repository uses it. No branch per feature, requirement or conversation.
+- **The working branch is `claude/work`.**
   ```bash
   git fetch origin
   git switch claude/work || git switch -c claude/work --no-track origin/main
   git merge origin/main --no-edit
   ```
-  Merge `origin/claude/work` as well if it is ahead. If the branch cannot be
-  checked out or pushed (another worktree holds it, the environment allows only
-  its own branch), say so and ask; do not create another one.
+  Merge `origin/claude/work` as well if it is ahead.
 - **A pull request only with a runner.** Claude opens one only if "Deployment
   by GitHub runner" above says `yes`. `deploy.yml` proves nothing: it ships
   with the template.
@@ -95,7 +92,7 @@ scripts/db-backup.sh    # pg_dump + retention, started by an Ofelia job (labels 
 |----------|------|
 | How do I turn an owner request into work? | `.claude/requirements.md` |
 | How do I talk to the owner, what do I ask before doing? | `.claude/collaboration.md` |
-| Which mistakes are ruled out for good, and how does a new one get on the list? | `.claude/error-classes.md` |
+| Which mistakes are ruled out for good, and how does a new one get on the list? | `.claude/error-classes.md`, `CLAUDE.md` Rule 15 |
 | Where does new code go, what must never be mixed? | `.claude/architecture.md` |
 | What does the owner call things, what does the code call them? | `.claude/glossary.md` |
 | Why is the template built this way? | `.claude/template-decisions.md` |

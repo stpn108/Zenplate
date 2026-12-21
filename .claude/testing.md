@@ -70,8 +70,8 @@ running. Lessons from ZenTallyBot (D-109, D-123, D-158):
 
 ## Never
 
-- Never fix a failing test by weakening the assertion, adding `xfail`,
-  `skip`, or deleting it. Fix the code or take the requirement back to the
-  owner.
+Besides `CLAUDE.md` Rule 8 (no test weakened, skipped or deleted to get
+green):
+
 - Never test the same behaviour in two files.
 - Never let a test depend on a specific date, locale or hostname.
