@@ -224,7 +224,7 @@ When Claude did something nobody asked for and the user objects, undoes it or is
 
 1. Fix or undo the case at hand.
 2. Name the class in one sentence, in the user's language: the kind of mistake, not the single incident.
-3. Ask whether to rule out this class of error for good ("Soll ich diese Fehlerklasse generell ausschließen?").
+3. Ask whether to rule out this class of error for good ("Do you want me to exclude such an error class entirely?").
 4. **Yes**: add an entry to `.claude/error-classes.md` with the user's words, search the project for other cases and report them, and add an automatic check wherever one can be written. Say that it is recorded, and where.
 5. **No, or no answer**: record nothing, and do not ask again about the same incident.
 
