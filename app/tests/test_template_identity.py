@@ -1,6 +1,6 @@
 """
-T-016: after onboarding, README.md and .env.example describe the project,
-not the Zenplate template.
+T-016: after onboarding, README.md, .env.example and the name in strings.py
+describe the project, not the Zenplate template.
 
 Skipped while .claude/project.md still carries the onboarding banner (the
 template itself) and in the app-tests container, which mounts only app/.
@@ -21,6 +21,7 @@ def onboarding_done() -> bool:
 @pytest.mark.parametrize("filename, template_line", [
     ("README.md", "# Zenplate"),
     (".env.example", "COMPOSE_PROJECT_NAME=zenplate"),
+    ("app/strings.py", '"app_name": {"de": "Zenplate", "en": "Zenplate"},'),
 ])
 def test_template_identity_replaced_after_onboarding(filename, template_line):
     lines = [line.strip() for line in (ROOT / filename).read_text(encoding="utf-8").splitlines()]

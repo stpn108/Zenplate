@@ -27,6 +27,7 @@ Before reporting any task as done, verify:
 **Verification**
 - [ ] Tests for every acceptance criterion, `cd app && pytest` green (includes ruff)
 - [ ] No test weakened, skipped or deleted to get green
+- [ ] Page added or changed? → looked at in a browser at 1280 px and 390 px against `.claude/ui.md`, screenshot shown to the owner
 - [ ] Breaking change? → **Ask first**, then bump `VERSION` to next major
 
 **Communication**

@@ -1,0 +1,14 @@
+{# A form page; the model for new forms. A form that creates something keeps its button, errors stand at the field.
+   Only here the texts stand in the page; in the app they come from strings.py through t(). #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Auftrag anlegen{% endblock %}
+{% block content %}
+<div class="head"><h1>Auftrag anlegen</h1></div>
+<form class="panel form" method="post" action="/orders/new" novalidate>
+  {% call ui.field("name", "Kunde", error=error) %}<input id="name" name="name" value="{{ name }}" autocomplete="off"{% if error %} aria-invalid="true" aria-describedby="name-note"{% endif %}>{% endcall %}
+  {% call ui.field("work", "Arbeit", hint="So, wie der Kunde es beschreibt") %}<textarea id="work" name="work" rows="3" aria-describedby="work-note">{{ work }}</textarea>{% endcall %}
+  {% call ui.field("who", "Mechaniker") %}<select id="who" name="who">{% for person in mechanics %}<option>{{ person }}</option>{% endfor %}</select>{% endcall %}
+  <div class="actions"><button class="button main">Auftrag anlegen</button><a class="button" href="/orders">Abbrechen</a></div>
+</form>
+{% endblock %}

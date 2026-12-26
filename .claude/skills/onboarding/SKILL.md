@@ -8,15 +8,16 @@ description: Mandatory first-session interview for a new project built from Zenp
 This runs **before any other work** in a fresh Zenplate project. The
 person you are talking to may not be a developer. Ask in their language,
 one topic at a time, in plain words. Write results in English into the
-files below. Do not write application code in this session.
+files below. Do not write application code in this session; the two
+appearance steps in §3 are the exception.
 
 ## 1. Before asking anything
 
 Read `.claude/project.md`. If it has no "ONBOARDING NOT DONE" banner and
 no `<placeholders>`, onboarding was already done: stop, unless `README.md`
-still starts with `# Zenplate` or `.env.example` still says
-`COMPOSE_PROJECT_NAME=zenplate`; then do only the README and `.env.example`
-steps of §3 (T-016). Otherwise read
+still starts with `# Zenplate`, `.env.example` still says
+`COMPOSE_PROJECT_NAME=zenplate` or `app_name` in `app/strings.py` is still
+"Zenplate"; then do only those steps of §3 (T-016). Otherwise read
 `.claude/collaboration.md`, `.claude/requirements.md`, `.claude/glossary.md`
 and continue. Tell the person that the first session is a short interview
 and that nothing gets built yet.
@@ -45,7 +46,9 @@ before moving on.
    ten terms; ask for units where numbers are involved. → `glossary.md`.
 6. **Channel and stack.** "How do users reach it: chat bot, website,
    e-mail, something else?" Only tick optional components the owner
-   named. → `project.md` "Stack".
+   named. → `project.md` "Stack". With a website, show the example page
+   (`.claude/ui.md`, "Starting point") and ask: "Your pages will look like
+   this. Is there a colour that belongs to the project?"
 7. **The first thing.** "If only one thing worked next week, what should
    it be?" → draft `requirements/REQ-001-<slug>.md` from
    `requirements/TEMPLATE.md`, owner's words verbatim under "Owner ask".
@@ -71,8 +74,17 @@ before moving on.
     and the user and database in `DATABASE_URL` change from `zenplate` to
     the project's short name (lowercase, no spaces). Every project on one
     server needs its own `COMPOSE_PROJECT_NAME` (T-015).
+  - `app/strings.py`: `app_name` becomes the name users see.
   - `tests/test_template_identity.py` fails as soon as the banner is gone
-    while either file still describes the template.
+    while one of these files still describes the template.
+- User interface (T-026):
+  - With a website: if the owner named a colour, set `--accent`,
+    `--on-accent` and `--accent-soft` in `app/static/app.css`, light and dark;
+    `tests/test_ui.py` says whether it is readable. Show the result.
+  - Without one: delete `app/ui.py`, `app/templates/`, `app/static/`,
+    `app/tests/test_ui.py`, `app/tests/ui_example*`, the `jinja2` line in
+    `app/requirements.txt`, the two `COPY` lines for them in `app/Dockerfile`,
+    `app_name` and the `ui_*` texts in `app/strings.py`.
 
 ## 4. Read back
 

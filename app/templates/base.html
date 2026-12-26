@@ -1,0 +1,27 @@
+{# The frame of every page. Needs: nav (list of (address, label)), here (address of the current area).
+   Optional: user (name shown on the right). #}
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} – {{ t("app_name") }}</title>
+<link rel="stylesheet" href="{{ asset('app.css') }}">
+<script src="{{ asset('app.js') }}" defer></script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <a class="brand" href="/">{{ t("app_name") }}</a>
+  <nav class="nav" aria-label="{{ t('ui_areas') }}">
+  {% for address, label in nav %}
+    <a href="{{ address }}"{% if address == here %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+  </nav>
+  {% if user is defined and user %}<span class="who">{{ user }}</span>{% endif %}
+</div></header>
+<main id="content">
+{% block content %}{% endblock %}
+</main>
+<div class="toast" id="toast" role="status" data-saved="{{ t('ui_saved') }}" data-failed="{{ t('ui_save_failed') }}" hidden><span></span><button type="button">{{ t("ui_undo") }}</button></div>
+</body>
+</html>

@@ -80,8 +80,10 @@ app/                    # Main code
 ├── healthcheck.py     # Docker health probe (DB reachable?)
 ├── utils.py           # Timezone, datetime, logging helpers
 ├── strings.py         # i18n (DE/EN)
-├── tests/             # pytest tests
-├── templates/         # Jinja2 templates (if needed)
+├── ui.py              # Renders the pages (if the project has a UI)
+├── templates/         # Page frame and building blocks
+├── static/            # Stylesheet and script: the look of every page
+├── tests/             # pytest tests, example pages (ui_example*)
 └── Dockerfile         # Container definition (COPY *.py, no per-file lines)
 scripts/db-backup.sh    # pg_dump + retention, started by an Ofelia job (labels on db)
 ```
@@ -102,6 +104,7 @@ scripts/db-backup.sh    # pg_dump + retention, started by an Ofelia job (labels 
 | Docker, deploy pipeline, backups, scheduled jobs, network posture | `.claude/deployment.md` |
 | Several app instances, HAProxy, rolling deploy (only when needed) | `.claude/scaling.md` |
 | Day-to-day operation (owner on GitHub, mentor in the terminal) | `.claude/operations.md` |
+| Anything a person looks at: pages, tabs, tables, forms | `.claude/ui.md` |
 | HTTP API conventions | `.claude/api-design.md` |
 | LLM integration | `.claude/llm.md` |
 | Classic ML training | `.claude/machine-learning.md` |

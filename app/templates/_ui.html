@@ -1,0 +1,54 @@
+{# Building blocks. In a page: {% import "_ui.html" as ui with context %}
+   A complete page that uses all of them: tests/ui_example.html #}
+
+{# What needs attention, then what changed since the last visit. urgent and changes: lists of (address, label). #}
+{% macro news(urgent, since, changes) %}
+<div class="news">
+  {% for address, label in urgent %}<a class="urgent" href="{{ address }}" data-swap>{{ label }}</a>{% endfor %}
+  {% if changes %}
+  <div class="news-since"><span><span class="dot"></span>{{ t("ui_since", time=since) }}</span>
+    {% for address, label in changes %}<a href="{{ address }}" data-swap>{{ label }}</a>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endmacro %}
+
+{# items: list of dicts with key, address, label, count, changed (bool), current (bool) #}
+{% macro tabs(label, items) %}
+<nav class="tabs" aria-label="{{ label }}">
+{% for tab in items %}
+  <a id="tab-{{ tab.key }}" href="{{ tab.address }}" data-swap{% if tab.current %} aria-current="page"{% endif %}>{{ tab.label }} <span class="count">{{ tab.count }}</span>{% if tab.changed %}<span class="dot"></span><span class="sr">{{ t("ui_has_changes") }}</span>{% endif %}</a>
+{% endfor %}
+</nav>
+{% endmacro %}
+
+{# kind: "new" or "changed" #}
+{% macro mark(kind) %}<span class="mark">{{ t("ui_" ~ kind) }}</span>{% endmacro %}
+
+{% macro filter_on(label, remove_address) %}
+<a class="filter-on" href="{{ remove_address }}" data-swap>{{ label }} <span aria-hidden="true">✕</span><span class="sr">{{ t("ui_remove_filter") }}</span></a>
+{% endmacro %}
+
+{# total: "24 orders" in words. back and next: address, or none on the first and last page #}
+{% macro pager(total, page, pages, back, next) %}
+<div class="pager"><span>{{ total }}{% if pages > 1 %} · {{ t("ui_page_of", page=page, pages=pages) }}{% endif %}</span>
+  {% if back %}<a class="button" id="page-back" href="{{ back }}" data-swap>{{ t("ui_back") }}</a>{% endif %}
+  {% if next %}<a class="button" id="page-next" href="{{ next }}" data-swap>{{ t("ui_next") }}</a>{% endif %}
+</div>
+{% endmacro %}
+
+{# Says what belongs here and offers the way on #}
+{% macro empty(title, text, address, action) %}
+<div class="empty"><strong>{{ title }}</strong><p>{{ text }}</p><a class="button" href="{{ address }}" data-swap>{{ action }}</a></div>
+{% endmacro %}
+
+{# The button a browser without JavaScript needs; with it, the form acts by itself #}
+{% macro without_script(label) %}<noscript><button class="button">{{ label }}</button></noscript>{% endmacro %}
+
+{# One field with label, optional hint and error. The caller writes the input with id="name". #}
+{% macro field(name, label, hint="", error="") %}
+<div class="field"><label for="{{ name }}">{{ label }}</label>
+  {{ caller() }}
+  {% if error %}<span class="error" id="{{ name }}-note">{{ error }}</span>{% elif hint %}<span class="hint" id="{{ name }}-note">{{ hint }}</span>{% endif %}
+</div>
+{% endmacro %}

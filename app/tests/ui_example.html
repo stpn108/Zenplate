@@ -1,0 +1,58 @@
+{# A complete list page built from the blocks in templates/_ui.html; the model for new pages.
+   Data: ui_example.py. Only here the texts stand in the page; in the app they come from strings.py through t(). #}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Aufträge{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Aufträge</h1><p class="asof">Stand: heute, 14:52 Uhr</p></div>
+  <a class="button main" href="/orders/new">Auftrag anlegen</a>
+</div>
+{{ ui.news(urgent, "gestern, 17:40 Uhr", changes) }}
+{{ ui.tabs("Aufträge nach Stand", tabs) }}
+<section class="panel">
+  <form class="tools" method="get" action="/orders" data-swap>
+    {% if not only %}<input type="hidden" name="tab" value="{{ tab }}">{% else %}<input type="hidden" name="only" value="{{ only }}">{% endif %}
+    <label class="sr" for="q">Suchen</label>
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="Kunde, Rad oder Arbeit suchen" autocomplete="off">
+    <label class="sr" for="who">Mechaniker</label>
+    <select id="who" name="who"><option value="">Alle Mechaniker</option>{% for name in mechanics %}<option{% if name == who %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+    {{ ui.without_script(t("ui_apply")) }}
+    {% if only %}{{ ui.filter_on(only_label, no_filter) }}{% endif %}
+    {% if rows %}<span class="sorted">{{ order }}</span>{% endif %}
+  </form>
+  <p class="arrived" data-watch="/orders/arrived" hidden><a href="/orders" data-swap></a></p>
+  {% if rows %}
+  <table class="list">
+    <thead><tr><th>Kunde und Rad</th><th>Arbeit</th><th>Wer</th><th>Stand</th><th class="num">{{ date_label }}</th><th class="num">Betrag</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+      <tr class="row{% if row.mark %} marked{% endif %}">
+        <td class="cell-title"><div class="title-line"><a id="order-{{ row.id }}" href="{{ row.address }}" data-swap aria-expanded="{{ 'true' if row.open else 'false' }}">{{ row.name }}</a>{% if row.mark %}{{ ui.mark(row.mark) }}{% endif %}</div><div class="sub">{{ row.bike }}</div></td>
+        <td class="cell-text">{{ row.work }}</td>
+        <td class="wide-only">{{ row.who }}</td>
+        <td class="cell-state">
+          <form method="post" action="/orders/status" data-save>
+            <input type="hidden" name="id" value="{{ row.id }}"><input type="hidden" name="next" value="{{ here_exactly }}">
+            <select id="status-{{ row.id }}" name="status" aria-label="Stand von {{ row.name }}">{% for key, label in states %}<option value="{{ key }}"{% if key == row.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+            {{ ui.without_script(t("ui_save")) }}
+          </form>
+          {% if row.status_was %}<span class="was">war {{ row.status_was }}</span>{% endif %}
+        </td>
+        <td class="num cell-side">{% if row.late %}<span class="late">{{ row.date }}</span><span class="late sub"> überfällig</span>{% else %}{{ row.date }}{% endif %}{% if row.date_was %}<span class="was">war {{ row.date_was }}</span>{% endif %}</td>
+        <td class="num cell-value">{{ row.amount }}</td>
+      </tr>
+      {% if row.open %}
+      <tr class="more"><td colspan="6"><dl class="facts"><div><dt>Telefon</dt><dd>0151 000000</dd></div><div><dt>Angenommen von</dt><dd>{{ row.who }}</dd></div><div><dt>Abholung</dt><dd>Kunde bittet um Anruf</dd></div></dl></td></tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  {{ ui.pager(total, page, pages, back, next) }}
+  {% elif q or who %}
+  {{ ui.empty("Kein Treffer", "Mit dieser Suche gibt es hier keinen Auftrag.", no_search, "Suche zurücksetzen") }}
+  {% else %}
+  {{ ui.empty("Kein Auftrag wartet auf Teile", "Fehlt für eine Reparatur ein Teil, stell den Auftrag auf „Wartet auf Teile“. Er steht dann hier, bis die Lieferung da ist.", "/orders", "Aufträge in Arbeit ansehen") }}
+  {% endif %}
+</section>
+{% endblock %}

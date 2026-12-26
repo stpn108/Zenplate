@@ -28,6 +28,11 @@ Each criterion becomes at least one test.
 2. **<criterion>**
    Given …, when …, then ….
 
+## Pages
+
+<Only with a user interface. Per page: the question it answers, its tabs, what
+stands on top (`.claude/ui.md`).>
+
 ## Out of scope
 
 - <thing the owner might expect but that is explicitly not part of this>

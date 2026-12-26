@@ -33,6 +33,7 @@ requirements/           # One file per requirement (REQ-NNN-<slug>.md), TEMPLATE
 ├── testing.md         # Execution, determinism rules, safety tests
 ├── deployment.md      # Compose, deploy pipeline, runner setup, network posture
 ├── scaling.md         # app-1..N behind HAProxy, only when measured as necessary
+├── ui.md              # Starting point, ten rules and order of work for every page (if the project has a UI)
 ├── api-design.md      # HTTP API conventions (if the project has an API)
 ├── llm.md             # LLM integration rules (if the project calls a model)
 ├── machine-learning.md# Classic ML training rules (if applicable)
@@ -45,8 +46,10 @@ app/                    # Main code
 ├── healthcheck.py     # Docker health probe
 ├── utils.py           # Timezone, datetime, logging helpers
 ├── strings.py         # i18n (DE/EN)
-├── tests/             # pytest tests (incl. import smoke, migrations, healthcheck)
-├── templates/         # Jinja2 templates
+├── ui.py              # Renders the pages (if the project has a UI)
+├── templates/         # Page frame and building blocks
+├── static/            # Stylesheet and script: the look of every page
+├── tests/             # pytest tests (incl. import smoke, migrations, healthcheck), example pages
 ├── .dockerignore      # Keeps tests and tooling out of the image
 └── Dockerfile         # COPY *.py — no per-file lines
 scripts/db-backup.sh    # pg_dump + retention, started by an Ofelia job (labels on db)
