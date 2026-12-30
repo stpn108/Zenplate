@@ -22,7 +22,7 @@
 
 ## Rule 2: Working Branch
 
-- **One working branch per repository.** Every Claude session uses it. No branch per feature, requirement or session. Its name stands in `.claude/project.md` (default: `claude/work`).
+- **One working branch per repository.** Every Claude session uses it. No branch per feature, requirement or session. Its name stands in `.claude/project.md` (default: `claude/work`). You are only allowed to use another branch if the users allows or asks you to.
 - If the working branch cannot be checked out or pushed (another worktree holds it, the environment allows only its own branch): say so and ask. Do not create another branch.
 - **ALWAYS sync the base branch into it before starting work:**
   ```bash
