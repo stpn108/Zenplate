@@ -39,7 +39,7 @@
 - Format: Date, Decided by, Decision, Reasoning, Rejected Alternatives, Status (FINAL/TENTATIVE).
 - This includes: new system behaviours, technology choices, weighed alternatives, anything marked "do not change".
 - **Only the user makes a decision FINAL.** FINAL requires a "Decided by" row with the user's own words (owner or mentor). A choice Claude makes on its own stays TENTATIVE until the user confirms it.
-- Restrictions ("no JavaScript", "no library X") are decisions. Never write one into `DECISIONS.md` or a rule file without the user's words.
+- Restrictions ("no JavaScript", "no library X") are decisions. Never take such decisions by yourself or even write one into `DECISIONS.md` or a rule file without the user's words!
 
 ---
 
