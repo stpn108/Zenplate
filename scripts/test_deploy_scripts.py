@@ -201,8 +201,8 @@ def test_redeploy(base):
 
     d, env = make_deploy_dir(base)
     p, calls = compose_calls(d, dict(env, FAKE_TEST_EXIT="1"))
-    check("redeploy: after failing tests the watcher runs again and nothing is built (T-027)",
-          p.returncode == 1 and calls[-1] == "up -d app-tests" and not any(c.startswith("build") for c in calls),
+    check("redeploy: after failing tests nothing is built and no test container is started again (T-029)",
+          p.returncode == 1 and calls[-1].startswith("run") and not any(c.startswith("build") for c in calls),
           f"{p.returncode} {calls}")
 
     d, env = make_deploy_dir(base)
@@ -244,15 +244,12 @@ def test_redeploy(base):
         d, env = make_deploy_dir(base, tested_requirements=tested)
         p, calls = compose_calls(d, env, *args)
         seen = [c for c in calls if c.startswith("build")]
-        restarted = "down app-tests" in calls
         check(f"redeploy {' '.join(args) or '(no option)'}, requirements {'tested' if tested else 'changed'}: "
               f"builds {'without' if args else 'with'} the cache",
-              p.returncode == 0 and DONE in p.stdout and seen == builds and restarted == (len(builds) == 2),
-              f"{p.returncode} {calls}")
-        run = next(i for i, c in enumerate(calls) if c.startswith("run"))
+              p.returncode == 0 and DONE in p.stdout and seen == builds, f"{p.returncode} {calls}")
         check(f"redeploy {' '.join(args) or '(no option)'}, requirements {'tested' if tested else 'changed'}: "
-              "the watcher is stopped before the tests and started again after them (T-027)",
-              calls.index("stop app-tests") < run < calls.index("up -d app-tests"), f"{calls}")
+              "no test container keeps running after the tests (T-029)",
+              [c for c in calls if "app-tests" in c and not c.startswith(("build", "run"))] == [], f"{calls}")
 
     d, env = make_deploy_dir(base, tested_requirements=False)
     p, calls = compose_calls(d, dict(env, FAKE_BUILD_FAIL="app-tests"))
@@ -270,13 +267,16 @@ def test_redeploy(base):
     p, calls = compose_calls(d, env)
     runs = [c for c in calls if c.startswith("run")]
     tests = open(os.path.join(REPO, "docker-compose.yml")).read().split("\n  app-tests:\n")[1].split("\nnetworks:\n")[0]
-    check("redeploy: the tests run on four workers and list the 30 slowest, the watcher too, with room for them (T-014)",
+    check("redeploy: the tests run on four workers and list the 30 slowest, with room for them (T-014)",
           p.returncode == 0 and len(runs) == 1
           and re.fullmatch(r"run --name test_run_\d+ --rm app-tests pytest -n 4 --testmon --durations=30", runs[0]) is not None
-          and "pytest -n 4 --testmon" in tests and "ptw . --delay 2 --testmon -n 4" in tests
-          and ".testmondata" not in tests.split("command:")[1].split("\n")[0]  # T-027: a restart keeps it
+          and "command: pytest -n 4 --testmon\n" in tests
           and "mem_limit: 1g" in tests and "memswap_limit: 1g" in tests
           and "pytest-xdist==" in open(os.path.join(REPO, "app", "requirements.txt")).read(), f"{p.returncode} {runs}")
+    requirements = open(os.path.join(REPO, "app", "requirements.txt")).read()
+    check("compose: app-tests is no permanent watcher and stays out of a plain `up` (T-029)",
+          'profiles: ["tests"]' in tests and "restart:" not in tests and "ptw" not in tests
+          and "pytest-watcher" not in requirements, tests)
 
     d, env = make_deploy_dir(base)
     p, calls = compose_calls(d, env)

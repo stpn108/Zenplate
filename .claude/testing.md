@@ -6,7 +6,7 @@
 cd app && pytest                 # all tests + ruff (addopts = --ruff)
 pytest tests/test_example.py -v  # one file
 pytest --testmon                 # only tests affected by the change
-pytest -n 4 --testmon            # the same on four workers, as deploy and watcher run it (T-014)
+pytest -n 4 --testmon            # the same on four workers, as the deploy runs it (T-014)
 pytest --cov=. --cov-report=html # coverage
 ```
 
