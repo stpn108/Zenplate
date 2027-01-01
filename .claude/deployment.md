@@ -43,7 +43,9 @@ GitHub Actions:  "Auto-bump version" (VERSION += 0.1) on main
 Server (runner): cd $DEPLOY_DIR && git pull && ./redeploy.sh
                    ├── shell overrides a key from .env → stop (T-012)
                    ├── docker-compose.yml invalid or a variable missing in .env → stop (T-023)
-                   ├── pytest -n 4 --testmon in the app-tests container (four workers, T-014)
+                   ├── stop the watcher app-tests (T-027)
+                   ├── pytest -n 4 --testmon --durations=30 in the app-tests container (four workers, T-014)
+                   ├── start the watcher again (T-027)
                    ├── FAIL → stop, nothing deployed, workflow red
                    ├── build image (layer cache, T-013) while old app keeps running
                    ├── stop / rm / up -d app

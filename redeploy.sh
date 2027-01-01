@@ -178,15 +178,23 @@ if [ "$REQ_HASH_CURRENT" != "$REQ_HASH_SAVED" ] || [ -n "$NO_CACHE" ]; then
     REBUILT=1
 fi
 
-# T-014: four workers (pytest-xdist); testmon keeps its selection across them
-docker compose run --name "$TEST_CONTAINER_NAME" --rm app-tests pytest -n 4 --testmon
+# T-027: the watcher (app-tests) runs the suite on the same ./app and .testmondata. It sees the pulled change
+# and would run its own tests beside these, on four more workers. It is stopped for the test step.
+log "   Stopping the test watcher while the tests run (T-027)..."
+docker compose stop app-tests
+
+# T-014: four workers (pytest-xdist); testmon keeps its selection across them.
+# --durations=30 lists the 30 slowest tests and fixtures in the log, to find where the test time goes.
+docker compose run --name "$TEST_CONTAINER_NAME" --rm app-tests pytest -n 4 --testmon --durations=30
 TEST_EXIT_CODE=$?
 
 if [ $REBUILT -ne 0 ]; then
     log "Restarting persistent test container with new image."
     docker compose down app-tests
-    docker compose up -d app-tests
+else
+    log "Starting the test watcher again."
 fi
+docker compose up -d app-tests
 
 if [ $TEST_EXIT_CODE -ne 0 ]; then
     err "TESTS FAILED! (Exit code: $TEST_EXIT_CODE)"
