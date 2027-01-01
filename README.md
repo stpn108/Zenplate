@@ -137,10 +137,10 @@ pytest --testmon                   # only affected tests
 pytest --cov=. --cov-report=html   # coverage
 ```
 
-The `app-tests` service runs the suite continuously in watch mode:
+The `app-tests` service runs the suite once in a container, as the deploy does (T-029):
 
 ```bash
-docker compose up -d app-tests && docker compose logs -f app-tests
+docker compose run --rm app-tests
 ```
 
 ---
@@ -151,4 +151,4 @@ docker compose up -d app-tests && docker compose logs -f app-tests
 |---------|---------|------|
 | **db** | PostgreSQL 16; Ofelia labels run `pg_dump` on `BACKUP_SCHEDULE` into `volumes/backups/` | internal |
 | **app** | Main application, health-checked | `127.0.0.1:${PORTS_PREFIX}010:8000` |
-| **app-tests** | Continuous test runner | — |
+| **app-tests** | One-off test run, profile `tests` (T-029) | — |

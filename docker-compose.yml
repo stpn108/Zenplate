@@ -70,6 +70,9 @@ services:
     restart: unless-stopped
 
   app-tests:
+    # T-029: no permanent test watcher. The profile keeps this service out of a plain `docker compose up`;
+    # redeploy.sh starts it for one test run with `docker compose run --rm app-tests`.
+    profiles: ["tests"]
     build:
       context: ./app
     logging: *default-logging
@@ -82,8 +85,7 @@ services:
     environment:
       DATABASE_URL: "sqlite:///:memory:"
       TZ: ${TZ:-Europe/Berlin}
-    command: /bin/sh -c "rm -fr .pytest_cache; pytest -n 4 --testmon --cov=. --cov-report=term || true; ptw . --delay 2 --testmon -n 4 -v"
-    restart: unless-stopped
+    command: pytest -n 4 --testmon
     tty: true
     stdin_open: true
 

@@ -123,7 +123,7 @@ that supersedes it and involve the mentor.
 | **Reasoning** | ZenTallyBot D-191 and the AI video factory D-251. The template used to build `app` with `--no-cache` on every deploy, while `app-tests` kept its cached layers until `requirements.txt` changed: the app could run newer versions of unpinned packages than the tests had seen. With the cache both normally reuse one `pip install` layer (until the build cache is pruned), and `--no-cache` refreshes both before the tests run. A failed `app-tests` build used to write the hash anyway, so every later deploy tested on the old image. |
 | **Rejected alternatives** | (A) Keep `--no-cache` on every build: slower, and the app ran untested versions; (B) pin every dependency: the right long-term fix, a larger change per project (`checklist.md` asks for pins on new ones) |
 
-### T-014: The tests run on four workers (pytest-xdist)
+### T-014: The tests run on four workers (pytest-xdist) (watcher part superseded by T-029)
 
 | | |
 |---|---|
@@ -240,7 +240,7 @@ that supersedes it and involve the mentor.
 | **Reasoning** | Owner, 2026-12-19, after seeing the example page: "Ja, aufnehmen" to making this look the starting template for new projects. Rules alone (T-025) leave every project to invent its appearance again. A page to copy leaves less room for invention than a description of one. What can be measured (contrast, sizes, spacing, counts that match the list they open) is tested in `tests/test_ui.py`. |
 | **Rejected alternatives** | (A) A component library or CSS framework: a large dependency with a look of its own; (B) a frontend framework: `architecture.md` §5, and nothing here needs it; (C) shipping a web server with the pages: the template does not know whether a project has one (T-022); (D) only a picture or description of the look: gets rebuilt differently each time |
 
-### T-027: The test watcher stops while the deploy tests run and keeps `.testmondata` when it starts
+### T-027: The test watcher stops while the deploy tests run and keeps `.testmondata` when it starts (superseded by T-029)
 
 | | |
 |---|---|
@@ -257,3 +257,12 @@ that supersedes it and involve the mentor.
 | **In plain words** | The schema is built once per worker instead of once per test, and a test's throwaway database no longer waits until each commit is on the disk. |
 | **Reasoning** | Signalwerk D-315 and D-318 (owner: "Copy per test"; "ja, D-317 als FINAL eintragen"), measured 2026-12-31. Building the schema cost 0.15 to 0.25 s per test; a copy 0.0002 s. On the server an SQLite commit with syncs took 28.33 ms, without 0.03 ms; a test there made about 420 syncs. The full run went from about 3.4 s to 0.47 s per test on the server, and a test that waited for a background job no longer ran into its 30 s timeout. A test database is thrown away after the test; losing it in a crash costs nothing. Taken into the template on the owner's order: "Erstelle einen PR auf main von stpn108/zenplate, der die optimierungen beim Testen enthält". |
 | **Rejected alternatives** | (A) One database for all tests, emptied after each test: IDs run on, and the order of tests would start to matter; (B) each test in a rolled-back transaction: background work commits in connections of its own; (C) a tmpfs for `/tmp` in `app-tests`: counts against the container's memory limit |
+
+### T-029: No permanent test watcher on the server
+
+| | |
+|---|---|
+| **Decision** | (1) `app-tests` is no longer a running service. It gets the Compose profile `tests`, so a plain `docker compose up` leaves it out; it has no `restart` and no `ptw`. Its command is the plain test run `pytest -n 4 --testmon`. (2) `redeploy.sh` runs it once per deploy with `docker compose run --rm app-tests pytest -n 4 --testmon --durations=30` (the `--durations=30` of T-027 stays) and no longer stops, takes down or starts a watcher. (3) `pytest-watcher` leaves `requirements.txt`. Supersedes T-027 and the watcher part of T-014. |
+| **In plain words** | Tests on the server run only when a deploy runs them. Between deploys no test container is left running. |
+| **Reasoning** | Signalwerk D-354, owner 2027-01-01: "diesen Watcher, den braucht's doch irgendwie gar nicht, oder?", then "Bau ihn aus, auch aus Zen Blade." The server checkout only changes through `git pull` in the deploy, and the deploy tests exactly that change. The watcher tested nothing new: during the deploy it was stopped (T-027), afterwards everything was already tested. It ran beside the deploy tests before T-027, shared `.testmondata` with them, needed its own memory, and its output stood only in `docker logs`. Compose starts a service with a profile when the command names it (`run`, `build`), so the deploy needs no `--profile`. |
+| **Rejected alternatives** | (A) Keep the watcher stopped after each deploy without a profile: a plain `docker compose up -d` would start `app-tests` with the image's own command. (B) Delete the service: the deploy test step needs its image, mounts and limits. |

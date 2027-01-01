@@ -6,7 +6,7 @@
 docker-compose.yml
 ├── db          Postgres 16, healthcheck pg_isready; Ofelia labels run scripts/db-backup.sh into ./volumes/backups (T-015)
 ├── app         Production app (own image, no volume mount), healthcheck via healthcheck.py
-└── app-tests   Test runner (same image, ./app mounted, pytest -n 4 --testmon in watch mode)
+└── app-tests   Test runner (same image, ./app mounted), profile "tests": runs only for the deploy test step, no watcher (T-029)
 ```
 
 - All app containers run as the host user via `HOST_UID`/`HOST_GID`
@@ -43,9 +43,7 @@ GitHub Actions:  "Auto-bump version" (VERSION += 0.1) on main
 Server (runner): cd $DEPLOY_DIR && git pull && ./redeploy.sh
                    ├── shell overrides a key from .env → stop (T-012)
                    ├── docker-compose.yml invalid or a variable missing in .env → stop (T-023)
-                   ├── stop the watcher app-tests (T-027)
-                   ├── pytest -n 4 --testmon --durations=30 in the app-tests container (four workers, T-014)
-                   ├── start the watcher again (T-027)
+                   ├── pytest -n 4 --testmon --durations=30 in a one-off app-tests container (four workers, T-014, T-029)
                    ├── FAIL → stop, nothing deployed, workflow red
                    ├── build image (layer cache, T-013) while old app keeps running
                    ├── stop / rm / up -d app
