@@ -82,7 +82,7 @@ services:
     environment:
       DATABASE_URL: "sqlite:///:memory:"
       TZ: ${TZ:-Europe/Berlin}
-    command: /bin/sh -c "rm -fr .testmondata .pytest_cache; pytest -n 4 --testmon --cov=. --cov-report=term || true; ptw . --delay 2 --testmon -n 4 -v"
+    command: /bin/sh -c "rm -fr .pytest_cache; pytest -n 4 --testmon --cov=. --cov-report=term || true; ptw . --delay 2 --testmon -n 4 -v"
     restart: unless-stopped
     tty: true
     stdin_open: true

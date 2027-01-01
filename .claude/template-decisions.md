@@ -239,3 +239,21 @@ that supersedes it and involve the mentor.
 | **In plain words** | The first page of a new project already looks like the bike workshop example. Only the content, the name and, if wanted, the accent colour change. |
 | **Reasoning** | Owner, 2026-12-19, after seeing the example page: "Ja, aufnehmen" to making this look the starting template for new projects. Rules alone (T-025) leave every project to invent its appearance again. A page to copy leaves less room for invention than a description of one. What can be measured (contrast, sizes, spacing, counts that match the list they open) is tested in `tests/test_ui.py`. |
 | **Rejected alternatives** | (A) A component library or CSS framework: a large dependency with a look of its own; (B) a frontend framework: `architecture.md` §5, and nothing here needs it; (C) shipping a web server with the pages: the template does not know whether a project has one (T-022); (D) only a picture or description of the look: gets rebuilt differently each time |
+
+### T-027: The test watcher stops while the deploy tests run and keeps `.testmondata` when it starts
+
+| | |
+|---|---|
+| **Decision** | `redeploy.sh` stops the watcher `app-tests` before its test run and starts it again right after, also when the tests failed; with a rebuilt test image it is taken down and started with the new image, as before. The watcher's command deletes only `.pytest_cache` on start, no longer `.testmondata`. The deploy test run lists the 30 slowest tests and fixtures (`--durations=30`). |
+| **In plain words** | During a deploy only one test run uses the server, and a restarted watcher does not throw away what testmon knows. |
+| **Reasoning** | Signalwerk D-310, owner 2026-12-31: "Both changes". The watcher and the deploy test run share `./app` and `.testmondata`; after `git pull` the watcher started its own run beside the deploy's. Restarting it with the old command would delete the `.testmondata` the deploy had just written and leave the next deploy without data, so it would run everything. Taken into the template on the owner's order: "Erstelle einen PR auf main von stpn108/zenplate, der die optimierungen beim Testen enthält". |
+| **Rejected alternatives** | (A) `docker compose pause` instead of `stop`: a watcher frozen in the middle of a run could hold the SQLite lock on `.testmondata`; (B) leaving both running: two suites compete for the same cores |
+
+### T-028: Test databases are built once per test process, copied per test, and do not wait for the disk
+
+| | |
+|---|---|
+| **Decision** | A session fixture `schema_file` in `tests/conftest.py` builds every table once per test process (once per xdist worker); `db_session` copies it into its in-memory database with SQLite's backup. An SQLAlchemy `connect` listener sets `PRAGMA synchronous=OFF` on every SQLite connection a test opens. The app's own database settings do not change. |
+| **In plain words** | The schema is built once per worker instead of once per test, and a test's throwaway database no longer waits until each commit is on the disk. |
+| **Reasoning** | Signalwerk D-315 and D-318 (owner: "Copy per test"; "ja, D-317 als FINAL eintragen"), measured 2026-12-31. Building the schema cost 0.15 to 0.25 s per test; a copy 0.0002 s. On the server an SQLite commit with syncs took 28.33 ms, without 0.03 ms; a test there made about 420 syncs. The full run went from about 3.4 s to 0.47 s per test on the server, and a test that waited for a background job no longer ran into its 30 s timeout. A test database is thrown away after the test; losing it in a crash costs nothing. Taken into the template on the owner's order: "Erstelle einen PR auf main von stpn108/zenplate, der die optimierungen beim Testen enthält". |
+| **Rejected alternatives** | (A) One database for all tests, emptied after each test: IDs run on, and the order of tests would start to matter; (B) each test in a rolled-back transaction: background work commits in connections of its own; (C) a tmpfs for `/tmp` in `app-tests`: counts against the container's memory limit |
